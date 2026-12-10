@@ -35,7 +35,7 @@
   .tool-btn { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #4a5a6a; flex: none; }
   .tool-btn svg, .rec button svg { width: 26px; height: 26px; }
   .row { display: flex; align-items: center; gap: 8px; flex: none; }
-  .row .txt-in { flex: 1; width: auto; }
+  .row .txt-in { flex: 1; width: auto; min-width: 0; }
   .spacer { flex: 1; }
   .canvas-wrap { flex: 1; min-height: 120px; border: 2px solid #9cc3e8; border-radius: 14px; overflow: hidden; background: #fff; }
   .canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
@@ -96,6 +96,21 @@
   .plan .empty { color: #8a7a4a; font-size: 17px; }
 
   /* summary */
+  .intro-links { display: flex; justify-content: center; gap: 4px 14px; flex-wrap: wrap; flex: none; }
+  .sum-date { font-size: 15px; color: #6b7a89; flex: none; }
+  .sum-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .sum-card { border: 2px solid #d5dde6; border-radius: 14px; overflow: hidden; flex: none; }
+  .sum-cap { background: #eaf2fb; color: #1f4f82; font-weight: bold; font-size: 16px; padding: 6px 10px; }
+  .sum-card img { display: block; width: 100%; max-height: 220px; object-fit: contain; background: #fff; }
+  .sum-txt { font-size: 16px; padding: 6px 10px; line-height: 1.4; }
+  .sum-row { border: 2px solid #d5dde6; border-radius: 14px; padding: 8px 10px; font-size: 16px; line-height: 1.4; flex: none; }
+  .sum-row b { color: #1f4f82; }
+  .sum-play { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; margin: 4px 10px 8px; border-radius: 20px; background: #eaf2fb; color: #2b6cb0; font-size: 15px; }
+  .sum-row .sum-play { margin: 6px 0 0; }
+  .sum-play svg { width: 20px; height: 20px; }
+  .sum-play.on { background: #2b6cb0; color: #fff; }
+  .sum-acts { display: flex; gap: 8px; flex: none; }
+  .sum-acts button { flex: 1; height: 44px; border-radius: 12px; background: #edf1f5; font-size: 16px; }
   .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; flex: none; }
   .thumbs figure { border: 2px solid #9cc3e8; border-radius: 8px; overflow: hidden; }
   .thumbs img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; }
@@ -136,7 +151,11 @@
       <div class="seg big" id="setCtx"></div>
       <div class="voice-note" id="voiceNote"></div>
     </div>
-    <button class="info-btn" id="infoBtn" type="button">ℹ️ למבוגר: איך עובדים עם הדף</button>
+    <div class="intro-links">
+      <button class="info-btn" id="infoBtn" type="button">ℹ️ למבוגר: איך עובדים עם הדף</button>
+      <button class="info-btn" id="openBtn" type="button">📂 פתיחת דף שמור</button>
+    </div>
+    <input type="file" id="openFile" accept=".zip,application/zip" hidden>
   </section>
 
   <section class="step" data-step="1" data-draw="0"></section>
@@ -298,7 +317,8 @@
           stream.getTracks().forEach(function (t) { t.stop(); });
           var type = mr.mimeType || "audio/webm";
           if (audios[key]) URL.revokeObjectURL(audios[key].url);
-          audios[key] = { url: URL.createObjectURL(new Blob(chunks, { type: type })), ext: /mp4|aac/.test(type) ? ".m4a" : /ogg/.test(type) ? ".ogg" : ".webm" };
+          var bl = new Blob(chunks, { type: type });
+          audios[key] = { blob: bl, type: type, url: URL.createObjectURL(bl), ext: /mp4|aac/.test(type) ? ".m4a" : /ogg/.test(type) ? ".ogg" : ".webm" };
           rb.classList.remove("live"); rb.innerHTML = IC.mic; rec.classList.add("has"); note.textContent = "";
         };
         mr.start(); rb.classList.add("live"); rb.innerHTML = IC.stop; note.textContent = "מקליט… לחיצה נוספת עוצרת.";
@@ -310,6 +330,7 @@
     play.onclick = function () { if (!audios[key]) return; if (player) player.pause(); player = new Audio(audios[key].url); player.play(); };
     del.onclick = function () { if (player) player.pause(); if (audios[key]) URL.revokeObjectURL(audios[key].url); audios[key] = null; rec.classList.remove("has"); };
     rec.appendChild(rb); rec.appendChild(play); rec.appendChild(del); if (!noteEl) rec.appendChild(note);
+    if (audios[key]) rec.classList.add("has");
     return rec;
   }
 
@@ -356,7 +377,8 @@
     var dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
     if (Math.abs(w - c.width) < 4 && Math.abs(h - c.height) < 4) return;
     var tmp = document.createElement("canvas"); tmp.width = c.width; tmp.height = c.height; tmp.getContext("2d").drawImage(c, 0, 0);
-    c.width = w; c.height = h; c.getContext("2d").drawImage(tmp, 0, 0);
+    c.width = w; c.height = h;
+    var sc = Math.min(1, w / tmp.width, h / tmp.height); c.getContext("2d").drawImage(tmp, (w - tmp.width * sc) / 2, (h - tmp.height * sc) / 2, tmp.width * sc, tmp.height * sc);
     var i = canvases.indexOf(c); if (i >= 0) histories[i] = [];
   }
   var recs = {}, drawNotes = [];
@@ -408,38 +430,155 @@
   }
   // ---------- summary ----------
   function labels(key) { return chosen(key).map(function (x) { return x.l; }); }
-  var sumData = null;
+  var sumData = null, savedDate = null, sumPlayer = null;
+  function playBtn(key) {
+    if (!audios[key]) return null;
+    var b = el("button", "sum-play", IC.play + "<span>הקלטה</span>"); b.type = "button";
+    b.onclick = function () {
+      if (sumPlayer) { sumPlayer.pause(); }
+      document.querySelectorAll(".sum-play.on").forEach(function (x) { x.classList.remove("on"); });
+      sumPlayer = new Audio(audios[key].url); b.classList.add("on");
+      sumPlayer.onended = function () { b.classList.remove("on"); };
+      sumPlayer.play();
+    };
+    return b;
+  }
+  function isBlank(c) {
+    var d = c.getContext("2d").getImageData(0, 0, c.width, c.height).data;
+    for (var i = 3; i < d.length; i += 16) if (d[i]) return false;
+    return true;
+  }
   function buildSummary() {
     var st = $("sumStep"); st.innerHTML = "";
-    var d = new Date(), date = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
-    var top = el("div", "top"); top.appendChild(el("div", "ttl", "הדף שלי")); st.appendChild(top);
-    var th = el("div", "thumbs");
+    var d = new Date(), date = savedDate || (d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear());
+    var top = el("div", "top"); top.appendChild(el("div", "ttl", "הדף שלי")); top.appendChild(el("div", "sum-date", esc(date))); st.appendChild(top);
+    var sc = el("div", "sum-scroll");
     canvases.forEach(function (c, i) {
-      var f = el("figure"); var img = document.createElement("img"); img.src = c.toDataURL("image/png"); img.alt = CAPS[i];
-      f.appendChild(img); f.appendChild(el("figcaption", "", String(i + 1))); th.appendChild(f);
+      var card = el("div", "sum-card");
+      card.appendChild(el("div", "sum-cap", esc(CAPS[i])));
+      var blank = isBlank(c), t = texts[i].value.trim(), pb = playBtn(i + 1);
+      if (!blank) { var img = document.createElement("img"); img.src = c.toDataURL("image/png"); img.alt = CAPS[i]; card.appendChild(img); }
+      if (t) card.appendChild(el("div", "sum-txt", esc(t)));
+      if (pb) card.appendChild(pb);
+      if (blank && !t && !pb) card.appendChild(el("div", "sum-txt", "—"));
+      sc.appendChild(card);
     });
-    st.appendChild(th);
     function join(a) { return a.length ? a.join(", ") : "—"; }
     var feel = join(labels("feel")), feelEnd = join(labels("feelEnd")), sign = join(labels("sign")), mom = join(labels("mom")), adv = join(labels("adv"));
-    st.appendChild(el("div", "srow", "<b>💭 ברגע הראשון:</b> " + esc(feel)));
-    st.appendChild(el("div", "srow", "<b>💭 בסוף:</b> " + esc(feelEnd)));
-    st.appendChild(el("div", "srow", "<b>🚦 סימן האזהרה:</b> " + esc(sign)));
-    st.appendChild(el("div", "sum-plan", "<b>" + g("מה אני יכול לעשות", "מה אני יכולה לעשות") + "</b><br>כשהסימן מופיע: " + esc(mom) + "<br>עוד לפני: " + esc(adv)));
-    var keys = Object.keys(audios).filter(function (k) { return audios[k]; });
-    if (keys.length) {
-      var r = el("div", "recs");
-      var all = el("button", "", "💾 שמירת ההקלטות"); all.type = "button";
-      all.onclick = function () { keys.forEach(function (k, n) { setTimeout(function () { var a = document.createElement("a"); a.href = audios[k].url; a.download = "הקלטה " + k + audios[k].ext; document.body.appendChild(a); a.click(); a.remove(); }, n * 400); }); };
-      r.appendChild(all);
-      var again = el("button", "", "🔄 דף חדש"); again.type = "button"; again.onclick = function () { if (confirmNew()) location.reload(); };
-      r.appendChild(again);
-      st.appendChild(r);
-    } else {
-      var r2 = el("div", "recs"); var again2 = el("button", "", "🔄 דף חדש"); again2.type = "button"; again2.onclick = function () { location.reload(); }; r2.appendChild(again2); st.appendChild(r2);
-    }
+    var rows = [
+      ["💭 מה הרגשתי ברגע הראשון", feel, [6]],
+      ["💭 מה הרגשתי בסוף", feelEnd, [7]],
+      ["🚦 סימן האזהרה שלי", sign, [8, 9]],
+      [g("🛑 כשהסימן מופיע, אני יכול", "🛑 כשהסימן מופיע, אני יכולה"), mom, [10]],
+      [g("🛡️ עוד לפני, אני יכול", "🛡️ עוד לפני, אני יכולה"), adv, [11]]
+    ];
+    rows.forEach(function (r) {
+      var row = el("div", "sum-row", "<b>" + esc(r[0]) + "</b><div>" + esc(r[1]) + "</div>");
+      r[2].forEach(function (k) { var pb = playBtn(k); if (pb) row.appendChild(pb); });
+      sc.appendChild(row);
+    });
+    st.appendChild(sc);
+    var acts = el("div", "sum-acts");
+    var img = el("button", "", "🖼️ תמונה"); img.type = "button"; img.onclick = saveImage;
+    var again = el("button", "", "🔄 דף חדש"); again.type = "button";
+    again.onclick = function () { if (window.confirm("למחוק את כל מה שמולא ולהתחיל דף חדש?")) { leaving = true; location.reload(); } };
+    acts.appendChild(img); acts.appendChild(again); st.appendChild(acts);
     sumData = { date: date, feel: feel, feelEnd: feelEnd, sign: sign, mom: mom, adv: adv };
   }
-  function confirmNew() { return true; }
+
+  // ---------- zip (stored or deflated, no library needed) ----------
+  var CRC = (function () { var t = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u) { var c = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) c = CRC[(c ^ u[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function makeZip(files) {
+    var enc = new TextEncoder(), parts = [], central = [], off = 0;
+    files.forEach(function (f) {
+      var name = enc.encode(f.name), data = f.data, crc = crc32(data);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
+      parts.push(h.buffer, name, data);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+      central.push(c.buffer, name);
+      off += 30 + name.length + data.length;
+    });
+    var size = central.reduce(function (s, p) { return s + p.byteLength; }, 0);
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, size, true); e.setUint32(16, off, true);
+    return new Blob(parts.concat(central, [e.buffer]), { type: "application/zip" });
+  }
+  function readZip(buf) {
+    var v = new DataView(buf), u = new Uint8Array(buf), dec = new TextDecoder(), i = u.length - 22;
+    while (i >= 0 && v.getUint32(i, true) !== 0x06054b50) i--;
+    if (i < 0) return Promise.reject(new Error("bad zip"));
+    var n = v.getUint16(i + 10, true), p = v.getUint32(i + 16, true), jobs = {};
+    for (var k = 0; k < n; k++) {
+      var method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+      var name = dec.decode(u.subarray(p + 46, p + 46 + nl));
+      var start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), data = u.slice(start, start + csize);
+      jobs[name] = method === 0 ? Promise.resolve(data) : new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer().then(function (b) { return new Uint8Array(b); });
+      p += 46 + nl + xl + cl;
+    }
+    return Promise.resolve(jobs);
+  }
+  function blobBytes(b) { return b.arrayBuffer().then(function (a) { return new Uint8Array(a); }); }
+  function canvasBlob(c) { return new Promise(function (res) { c.toBlob(res, "image/png"); }); }
+
+  function saveZip() {
+    if (!sumData) buildSummary();
+    var enc = new TextEncoder(), files = [], audioNames = {}, jobs = [];
+    canvases.forEach(function (c, i) { jobs.push(canvasBlob(c).then(blobBytes).then(function (b) { files.push({ name: "ציור " + (i + 1) + ".png", data: b }); })); });
+    Object.keys(audios).forEach(function (k) {
+      if (!audios[k]) return;
+      var nm = "הקלטה " + k + audios[k].ext; audioNames[k] = { file: nm, type: audios[k].type };
+      jobs.push(blobBytes(audios[k].blob).then(function (b) { files.push({ name: nm, data: b }); }));
+    });
+    jobs.push(canvasBlob(renderImage()).then(blobBytes).then(function (b) { files.push({ name: "סיכום.png", data: b }); }));
+    Promise.all(jobs).then(function () {
+      var data = { app: "ma-kara-sham", v: 1, date: sumData.date, gender: S.gender, ctx: S.ctx, feel: S.feel, feelEnd: S.feelEnd, sign: S.sign, mom: S.mom, adv: S.adv, other: S.other,
+        texts: texts.map(function (t) { return t.value; }), audio: audioNames };
+      files.unshift({ name: "data.json", data: enc.encode(JSON.stringify(data, null, 1)) });
+      var d = new Date(), stamp = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
+      shareOrDownload(makeZip(files), "מה קרה שם " + stamp + ".zip");
+    });
+  }
+  function shareOrDownload(blob, name) {
+    var file = null;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "מה קרה שם?" }).catch(function () {}); return; }
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  }
+
+  function loadZip(file) {
+    file.arrayBuffer().then(readZip).then(function (jobs) {
+      if (!jobs["data.json"]) throw new Error("no data");
+      return jobs["data.json"].then(function (b) {
+        var data = JSON.parse(new TextDecoder().decode(b)); if (data.app !== "ma-kara-sham") throw new Error("other");
+        S.gender = data.gender === "f" ? "f" : "m"; S.ctx = data.ctx === "home" ? "home" : "school";
+        ["feel", "feelEnd", "sign", "mom", "adv", "other"].forEach(function (k) { S[k] = data[k] || {}; });
+        (data.texts || []).forEach(function (t, i) { if (texts[i]) texts[i].value = t; });
+        savedDate = data.date || null;
+        var waits = [];
+        canvases.forEach(function (c, i) {
+          var j = jobs["ציור " + (i + 1) + ".png"]; if (!j) return;
+          waits.push(j.then(function (bytes) { return new Promise(function (res) {
+            var im = new Image(); im.onload = function () { c.width = im.width; c.height = im.height; c.getContext("2d").drawImage(im, 0, 0); histories[i] = []; res(); };
+            im.onerror = res; im.src = URL.createObjectURL(new Blob([bytes], { type: "image/png" }));
+          }); }));
+        });
+        Object.keys(data.audio || {}).forEach(function (k) {
+          var a = data.audio[k], j = jobs[a.file]; if (!j) return;
+          waits.push(j.then(function (bytes) {
+            var blob = new Blob([bytes], { type: a.type || "audio/webm" });
+            audios[k] = { blob: blob, url: URL.createObjectURL(blob), ext: a.file.slice(a.file.lastIndexOf(".")), type: blob.type };
+            if (recs[k]) recs[k].classList.add("has");
+          }));
+        });
+        return Promise.all(waits);
+      });
+    }).then(function () { show(TOTAL - 1); }).catch(function () { window.alert("לא ניתן לפתוח את הקובץ. יש לבחור קובץ zip שנשמר מהדף הזה."); });
+  }
 
   function wrapText(x, text, maxW) {
     var words = String(text).split(/\s+/), lines = [], line = "";
@@ -492,12 +631,7 @@
   }
   function saveImage() {
     if (!sumData) buildSummary();
-    renderImage().toBlob(function (blob) {
-      var name = "מה קרה שם.png", file = null;
-      try { file = new File([blob], name, { type: "image/png" }); } catch (e) {}
-      if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: "מה קרה שם?" }).catch(function () {});
-      else { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
-    }, "image/png");
+    canvasBlob(renderImage()).then(function (blob) { shareOrDownload(blob, "מה קרה שם.png"); });
   }
 
   // ---------- settings ----------
@@ -522,6 +656,8 @@
   seg("setCtx", [["school", '<span class="se">🏫</span>בית ספר'], ["home", '<span class="se">🏠</span>בית']], function () { return S.ctx; }, function (v) { S.ctx = v; });
   $("infoBtn").onclick = function () { $("ov").classList.add("show"); };
   $("ovClose").onclick = function () { $("ov").classList.remove("show"); };
+  $("openBtn").onclick = function () { $("openFile").click(); };
+  $("openFile").onchange = function () { if (this.files[0]) loadZip(this.files[0]); this.value = ""; };
 
   // ---------- navigation ----------
   function show(n) {
@@ -536,12 +672,13 @@
     var dots = $("dots"); dots.innerHTML = "";
     for (var i = 0; i < TOTAL; i++) dots.appendChild(el("div", "dot" + (i < cur ? " done" : "") + (i === cur ? " now" : "")));
     $("back").classList.toggle("hide", cur === 0);
-    $("next").textContent = cur === 0 ? "מתחילים" : cur === TOTAL - 2 ? "סיימתי ✓" : cur === TOTAL - 1 ? "💾 שמירה כתמונה" : "הבא";
+    $("next").textContent = cur === 0 ? "מתחילים" : cur === TOTAL - 2 ? "סיימתי ✓" : cur === TOTAL - 1 ? "💾 שמירת הכול" : "הבא";
   }
   window.addEventListener("resize", function () { var st = document.querySelector(".step.active"); if (st && st.dataset.draw != null) fitCanvas(canvases[+st.dataset.draw]); });
-  $("next").onclick = function () { if (cur === TOTAL - 1) saveImage(); else show(cur + 1); };
+  $("next").onclick = function () { if (cur === TOTAL - 1) saveZip(); else show(cur + 1); };
   $("back").onclick = function () { show(cur - 1); };
-  window.addEventListener("beforeunload", function (e) { if (cur > 0 && Object.keys(audios).some(function (k) { return audios[k]; })) { e.preventDefault(); e.returnValue = ""; } });
+  var leaving = false;
+  window.addEventListener("beforeunload", function (e) { if (!leaving && cur > 0 && Object.keys(audios).some(function (k) { return audios[k]; })) { e.preventDefault(); e.returnValue = ""; } });
   for (var k = 0; k < 5; k++) buildDraw(document.querySelector('[data-step="' + (k + 1) + '"]'), k);
   show(parseInt(location.hash.slice(1), 10) || 0);
 })();
