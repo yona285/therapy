@@ -71,7 +71,7 @@
   /* settings */
   .intro-ico { font-size: 56px; text-align: center; line-height: 1; }
   .intro-t { font-size: 30px; font-weight: bold; text-align: center; color: #1f4f82; }
-  .intro-s { display: none; }
+  .intro-s { display: none; flex: 1; font-size: 21px; text-align: center; color: #4a5a6a; line-height: 1.5; padding-top: 30px; }
   .settings { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .set-q { font-size: 15px; font-weight: bold; color: #4a5a6a; margin-top: 4px; }
   .seg { display: flex; gap: 8px; }
@@ -514,7 +514,8 @@
     if (q.get("g") === "f") S.gender = "f";
     if (["school", "home", "both"].indexOf(q.get("c")) >= 0) S.ctx = q.get("c");
     S.read = q.get("r") === "1";
-    $("settings").style.visibility = "hidden";
+    $("settings").style.display = "none";
+    document.querySelector(".intro-s").style.display = "block";
   }
   document.body.classList.toggle("reading", S.read);
   seg("setGender", [["m", '<svg class="se" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="36" r="22" fill="#f2c9a0"/><path d="M10 34c0-15 10-24 22-24s22 9 22 24c-3-6-8-11-15-12-5 4-14 6-25 6-2 2-3 4-4 6z" fill="#3b2a20"/><circle cx="24" cy="38" r="2.6" fill="#2a1d16"/><circle cx="40" cy="38" r="2.6" fill="#2a1d16"/><path d="M25 47c4 4 10 4 14 0" stroke="#a0522d" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="19" cy="45" r="3" fill="#f4a9a0" opacity=".6"/><circle cx="45" cy="45" r="3" fill="#f4a9a0" opacity=".6"/></svg>ילד'], ["f", '<svg class="se" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="9" cy="30" r="7" fill="#3b2a20"/><circle cx="55" cy="30" r="7" fill="#3b2a20"/><circle cx="32" cy="36" r="21" fill="#f2c9a0"/><path d="M11 36c-1-16 9-26 21-26s22 10 21 26c-4-8-10-13-17-14-3 5-11 8-20 8-2 2-4 4-5 6z" fill="#3b2a20"/><circle cx="12" cy="24" r="3" fill="#e05a7a"/><circle cx="52" cy="24" r="3" fill="#e05a7a"/><circle cx="24" cy="39" r="2.6" fill="#2a1d16"/><circle cx="40" cy="39" r="2.6" fill="#2a1d16"/><path d="M25 47c4 4 10 4 14 0" stroke="#a0522d" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="19" cy="45" r="3" fill="#f4a9a0" opacity=".6"/><circle cx="45" cy="45" r="3" fill="#f4a9a0" opacity=".6"/></svg>ילדה']], function () { return S.gender; }, function (v) { S.gender = v; });
