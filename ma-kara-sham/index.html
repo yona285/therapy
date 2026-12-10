@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="he">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>מה קרה שם?</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: "Varela Round", "Rubik", Arial, sans-serif; background: #eef4fa; color: #1f2d3d; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; border: none; background: none; }
+
+  .app { height: 100dvh; max-width: 520px; margin: 0 auto; background: #fff; display: flex; flex-direction: column; padding: max(10px, env(safe-area-inset-top)) 14px max(10px, env(safe-area-inset-bottom)); }
+  .dots { display: flex; justify-content: center; gap: 5px; padding: 4px 0 10px; flex: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #d5dde6; }
+  .dot.done { background: #9cc3e8; }
+  .dot.now { background: #2b6cb0; transform: scale(1.4); }
+
+  .step { display: none; flex: 1; min-height: 0; flex-direction: column; gap: 10px; }
+  .step.active { display: flex; }
+
+  .top { display: flex; align-items: center; gap: 10px; flex: none; }
+  .big-ico { font-size: 50px; line-height: 1; flex: none; }
+  .ttl { font-size: 25px; font-weight: bold; line-height: 1.25; color: #1f4f82; flex: 1; }
+  .hint { font-size: 16px; color: #4a5a6a; line-height: 1.35; flex: none; }
+  .say { display: none; width: 44px; height: 44px; border-radius: 50%; background: #eaf2fb; font-size: 22px; flex: none; }
+  body.reading .say { display: block; }
+
+  /* drawing */
+  .tools { display: flex; align-items: center; gap: 4px; flex: none; }
+  .color { width: 42px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; flex: none; }
+  .color svg { width: 32px; height: 32px; }
+  .color.sel { background: #e6f0fb; box-shadow: inset 0 0 0 2px #2b6cb0; }
+  .tool-btn { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; color: #4a5a6a; flex: none; }
+  .tool-btn svg, .rec button svg { width: 26px; height: 26px; }
+  .row { display: flex; align-items: center; gap: 8px; flex: none; }
+  .row .txt-in { flex: 1; width: auto; }
+  .spacer { flex: 1; }
+  .canvas-wrap { flex: 1; min-height: 120px; border: 2px solid #9cc3e8; border-radius: 14px; overflow: hidden; background: #fff; }
+  .canvas-wrap canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .txt-in { flex: none; height: 46px; border: 2px solid #d5dde6; border-radius: 12px; padding: 0 12px; font-size: 17px; width: 100%; }
+  .txt-in:focus { outline: none; border-color: #2b6cb0; }
+
+  /* recorder */
+  .rec { display: flex; align-items: center; gap: 8px; flex: none; }
+  .rec.extra { display: none; }
+  body.reading .rec.extra { display: flex; }
+  .rec-btn { width: 50px; height: 50px; border-radius: 50%; background: #2b6cb0; color: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+  .rec-btn.live { background: #e53e3e; animation: pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity: .6; } }
+  .rec-play, .rec-del { width: 44px; height: 44px; border-radius: 50%; background: #eaf2fb; color: #2b6cb0; display: none; align-items: center; justify-content: center; flex: none; }
+  .rec.has .rec-play, .rec.has .rec-del { display: flex; }
+  .rec-note { font-size: 13px; color: #6b7a89; line-height: 1.3; flex: 1; }
+  .rec-note:empty { display: none; }
+  .draw-note { font-size: 13px; color: #6b7a89; flex: none; }
+  .draw-note:empty { display: none; }
+
+  /* tiles */
+  .grid { flex: 1; min-height: 0; display: grid; gap: 8px; grid-template-columns: repeat(3, 1fr); }
+  .grid.four { grid-template-columns: repeat(4, 1fr); }
+  .tile { container-type: size; position: relative; border: 2px solid #d5dde6; border-radius: 14px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; min-height: 0; overflow: hidden; }
+  .tile .e { font-size: 44px; font-size: min(calc(100cqh - 30px), 60cqw, 84px); line-height: 1; }
+  .tile .l { font-size: 15px; font-size: clamp(14px, 15cqw, 19px); line-height: 1.1; text-align: center; }
+  .tile.on { border-color: #2b6cb0; background: #e6f0fb; }
+  .tile.on::after { content: "✓"; position: absolute; top: 3px; left: 6px; font-size: 14px; font-weight: bold; color: #2b6cb0; }
+  .grid-lbl { font-size: 15px; font-weight: bold; color: #2b6cb0; flex: none; }
+  .other-in { display: none; }
+  .other-in.show { display: block; }
+
+  /* settings */
+  .intro-ico { font-size: 56px; text-align: center; line-height: 1; }
+  .intro-t { font-size: 30px; font-weight: bold; text-align: center; color: #1f4f82; }
+  .intro-s { display: none; }
+  .settings { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
+  .set-q { font-size: 15px; font-weight: bold; color: #4a5a6a; margin-top: 4px; }
+  .seg { display: flex; gap: 8px; }
+  .seg button { flex: 1; height: 50px; border-radius: 12px; border: 2px solid #d5dde6; font-size: 17px; }
+  .seg button.on { border-color: #2b6cb0; background: #e6f0fb; font-weight: bold; }
+  .seg.big { flex: 1; min-height: 0; max-height: 170px; }
+  .seg.big button { height: auto; flex-direction: column; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 20px; border-width: 3px; border-radius: 18px; }
+  .seg.big .se { font-size: 64px; line-height: 1; }
+  .seg.big svg.se { width: 88px; height: 88px; }
+  .set-q { font-size: 21px; font-weight: bold; color: #1f4f82; margin-top: 4px; text-align: center; }
+  .info-btn { align-self: center; font-size: 15px; color: #2b6cb0; text-decoration: underline; padding: 6px; }
+  .voice-note { font-size: 13px; color: #6b7a89; text-align: center; min-height: 1em; }
+
+  /* plan */
+  .strip-lbl { font-size: 17px; font-weight: bold; color: #1f4f82; flex: none; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; flex: none; padding-bottom: 2px; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .pill { flex: none; height: 54px; padding: 0 14px; border-radius: 25px; border: 2px solid #d5dde6; background: #fff; font-size: 17px; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .pill .pe { font-size: 28px; }
+  .pill.on { border-color: #2b6cb0; background: #e6f0fb; font-weight: bold; }
+  .plan { flex: 1; min-height: 0; border-radius: 16px; background: #fff8e1; border: 2px solid #f0c94a; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 12px; font-size: min(5.2vw, 22px); line-height: 1.45; overflow: hidden; }
+  .plan .empty { color: #8a7a4a; font-size: 17px; }
+
+  /* summary */
+  .thumbs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; flex: none; }
+  .thumbs figure { border: 2px solid #9cc3e8; border-radius: 8px; overflow: hidden; }
+  .thumbs img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: #fff; }
+  .thumbs figcaption { font-size: 11px; text-align: center; background: #eaf2fb; padding: 1px 0; }
+  .srow { font-size: 16px; line-height: 1.35; flex: none; }
+  .srow b { color: #1f4f82; }
+  .sum-plan { flex: 1; min-height: 0; border-radius: 14px; background: #fff8e1; border: 2px solid #f0c94a; padding: 10px; font-size: 18px; line-height: 1.45; display: flex; flex-direction: column; justify-content: center; text-align: center; overflow: hidden; }
+  .recs { display: flex; gap: 6px; flex-wrap: wrap; flex: none; }
+  .recs button { height: 40px; padding: 0 12px; border-radius: 20px; background: #eaf2fb; font-size: 15px; }
+
+  /* nav */
+  .nav { display: flex; gap: 10px; padding-top: 10px; flex: none; }
+  .btn { height: 58px; border-radius: 16px; font-size: 20px; font-weight: bold; }
+  .btn.next { flex: 2; background: #2b6cb0; color: #fff; }
+  .btn.back { flex: 1; background: #edf1f5; color: #3a4a5a; }
+  .btn.hide { visibility: hidden; }
+
+  /* overlay */
+  .ov { position: fixed; inset: 0; background: rgba(20,40,60,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
+  .ov.show { display: flex; }
+  .ov-box { background: #fff; border-radius: 16px; padding: 18px; max-width: 480px; max-height: 90dvh; overflow-y: auto; font-size: 16px; line-height: 1.6; }
+  .ov-box h3 { color: #1f4f82; margin-bottom: 8px; }
+  .ov-box p { margin-bottom: 8px; }
+  .ov-box button { margin-top: 6px; width: 100%; height: 50px; border-radius: 12px; background: #2b6cb0; color: #fff; font-size: 18px; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="dots" id="dots"></div>
+
+  <section class="step" data-step="0">
+    <div class="intro-t">מה קרה שם?</div>
+    <div class="intro-s">נבין יחד מה הסתבך, ונכין תוכנית לפעם הבאה.</div>
+    <div class="settings" id="settings">
+      <div class="set-q">אני</div>
+      <div class="seg big" id="setGender"></div>
+      <div class="set-q">איפה זה קרה?</div>
+      <div class="seg big" id="setCtx"></div>
+      <div class="voice-note" id="voiceNote"></div>
+    </div>
+    <button class="info-btn" id="infoBtn" type="button">ℹ️ למבוגר: איך עובדים עם הדף</button>
+  </section>
+
+  <section class="step" data-step="1" data-draw="0"></section>
+  <section class="step" data-step="2" data-draw="1"></section>
+  <section class="step" data-step="3" data-draw="2"></section>
+  <section class="step" data-step="4" data-draw="3"></section>
+  <section class="step" data-step="5" data-draw="4"></section>
+  <section class="step" data-step="6" data-pick="feel"></section>
+  <section class="step" data-step="7" data-pick="feelEnd"></section>
+  <section class="step" data-step="8" data-pick="sign" data-grp="body"></section>
+  <section class="step" data-step="9" data-pick="sign" data-grp="head"></section>
+  <section class="step" data-step="10" data-pick="mom"></section>
+  <section class="step" data-step="11" data-pick="adv"></section>
+  <section class="step" data-step="12" id="sumStep"></section>
+
+  <div class="nav">
+    <button class="btn back" id="back" type="button">חזרה</button>
+    <button class="btn next" id="next" type="button">מתחילים</button>
+  </div>
+</div>
+
+<div class="ov" id="ov"><div class="ov-box">
+  <h3>למבוגר: איך עובדים עם הדף</h3>
+  <p>ממלאים את הדף אחרי שהמצב נרגע, ולא בזמן האירוע. כל דף עוסק במצב אחד.</p>
+  <p>הדף מחפש את הרגע הראשון שבו התחיל להשתבש משהו, כי שם עוד אפשר לבחור תגובה אחרת. הסתבכות היא כשנכנסים למצב שקשה לצאת ממנו. אחרי הסיפור מזהים את הרגש ברגע הראשון ובסוף, ואת סימן האזהרה בגוף או בראש, ובסוף בוחרים תוכנית אחת.</p>
+  <p>המבוגר שואל ומקשיב, ואינו מתקן את הגרסה של הילד. אפשר לכתוב בשבילו, ומותר לדלג על שלב.</p>
+  <button type="button" id="ovClose">הבנתי</button>
+</div></div>
+
+<script>
+(function () {
+  var S = { gender: "m", ctx: "school", read: false, feel: {}, feelEnd: {}, sign: {}, mom: {}, adv: {}, other: {}, pSign: "", pAct: "", pAdv: "" };
+  function g(m, f) { return S.gender === "f" ? f : m; }
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
+
+  var FEEL = [["😠","כעס"],["😢","עצב"],["😨","פחד"],["😳","בושה"],["😕","בלבול"],["😞","אכזבה"],["😣","לחץ"],["😒","קנאה"],["😤","תסכול"],["😑","שעמום"]];
+  var FEEL_END = FEEL.concat([["😔","חרטה"],["😌","הקלה"]]);
+
+  function SIGNS() {
+    return [
+      { id: "b1", i: "💓", l: "הלב דפק מהר", now: "הלב שלי דופק מהר", grp: "body" },
+      { id: "b2", i: "🥵", l: "חם לי בפנים", now: "חם לי בפנים", grp: "body" },
+      { id: "b3", i: "😖", l: "הבטן התכווצה", now: "הבטן שלי מתכווצת", grp: "body" },
+      { id: "b4", i: "✊", l: "אגרופים", now: "הידיים שלי נקמצות לאגרופים", grp: "body" },
+      { id: "b5", i: "🌬️", l: "נשימה מהירה", now: "הנשימה שלי נהיית מהירה", grp: "body" },
+      { id: "b6", i: "😬", l: "שיניים לחוצות", now: "השיניים שלי נלחצות", grp: "body" },
+      { id: "b7", i: "🥲", l: "דמעות", now: "עולות לי דמעות בעיניים", grp: "body" },
+      { id: "h1", i: "👊", l: "רציתי להרביץ", now: "אני רוצה להרביץ", grp: "head" },
+      { id: "h2", i: "😫", l: "רציתי לצעוק", now: "אני רוצה לצעוק", grp: "head" },
+      { id: "h3", i: "🏃", l: "רציתי לברוח", now: "אני רוצה לברוח", grp: "head" },
+      { id: "h4", i: "🙈", l: "רציתי להיעלם", now: "אני רוצה להיעלם", grp: "head" },
+      { id: "h5", i: "❓", l: "לא ידעתי מה לעשות", now: "קשה לי לדעת מה לעשות", grp: "head" },
+      { id: "h6", i: "⚖️", l: "זה לא הוגן!", now: g("אני חושב שזה לא הוגן", "אני חושבת שזה לא הוגן"), grp: "head" },
+      { id: "n0", i: "🤷", l: "לא שמתי לב", now: "", grp: "head" }
+    ];
+  }
+  // l = short label on the tile, p = phrase for the plan sentence
+  function MOMENT() {
+    return [
+      { id: "m1", c: "both", i: "✋", l: "לבקש הפסקה", p: "לבקש הפסקה" },
+      { id: "m2", c: "both", i: "🌬️", l: "3 נשימות", p: "לנשום שלוש נשימות עמוקות" },
+      { id: "m3", c: "both", i: "🚶", l: "להתרחק", p: "להתרחק מהמקום" },
+      { id: "m4", c: "both", i: "🗣️", l: "לומר: \"קשה לי\"", p: "לומר: \"קשה לי עכשיו\"" },
+      { id: "m5", c: "school", i: "🚪", l: "לצאת מהמשחק", p: "לצאת מהמשחק" },
+      { id: "m6", c: "school", i: "🏫", l: "לפנות למורה", p: "לפנות למורה או למבוגר אחר" },
+      { id: "m7", c: "home", i: "⏸️", l: "לעצור את המשחק", p: "לעצור את המשחק ולחזור אליו אחר כך" },
+      { id: "m8", c: "home", i: "🛋️", l: "פינה רגועה", p: "ללכת לפינה רגועה" },
+      { id: "m9", c: "home", i: "🙋", l: "לפנות לאבא או לאמא", p: "לפנות לאבא, לאמא או למבוגר אחר" }
+    ];
+  }
+  function ADVANCE() {
+    return [
+      { id: "a1", c: "both", i: "🤔", l: "לדעת מה קשה לי", p: "לחשוב מראש אילו מצבים קשים לי" },
+      { id: "a2", c: "school", i: "👫", l: "לבחור עם מי לשחק", p: "לבחור מראש עם מי ואיפה לשחק" },
+      { id: "a3", c: "home", i: "🎲", l: "להחליט מה אעשה אם אפסיד", p: "להחליט לפני המשחק מה אעשה אם אפסיד" },
+      { id: "a4", c: "both", i: "📝", l: "להכין משפט יציאה", p: "להכין משפט שעוזר לי לצאת ממצב" },
+      { id: "a5", c: "both", i: S.ctx === "home" ? "👨‍👩‍👦" : "👩‍🏫", l: "לדעת למי לפנות", p: "לדעת מראש למי אפשר לפנות" },
+      { id: "a6", c: "both", i: "🗣️", l: "לספר למבוגר", p: "לספר למבוגר מראש מה קשה לי" }
+    ];
+  }
+  function forCtx(list) { return list.filter(function (a) { return S.ctx === "both" || a.c === "both" || a.c === S.ctx; }); }
+
+  function DRAW() {
+    return [
+      ["🎯", "לפני: מה תכננתי?", "איפה הייתי ועם מי?"],
+      ["⚠️", "הרגע הראשון", "מה השתבש? רק את הרגע הזה."],
+      ["🧒", "מה עשיתי?", "מה אמרתי או עשיתי מיד אחרי?"],
+      ["🧶", "ההסתבכות", "הסתבכות היא כשנכנסים למצב שקשה לצאת ממנו. מה קרה אחר כך?"],
+      ["🏁", "איך זה נגמר?", "מה קרה בסוף?"]
+    ];
+  }
+  function PICK() {
+    return {
+      feel: ["💭", "מה הרגשתי ברגע הראשון?", "אפשר לבחור כמה."],
+      feelEnd: ["💭", "ומה הרגשתי בסוף?", "אפשר לבחור כמה."],
+      sign: ["🚦", "סימן האזהרה שלי", "מה קרה לי בגוף או בראש, רגע לפני שהגבתי?"],
+      body: ["🫀", "סימן האזהרה בגוף", "מה הרגשתי בגוף, רגע לפני שהגבתי?"],
+      head: ["🧠", "סימן האזהרה בראש", "מה עבר לי בראש, רגע לפני שהגבתי?"],
+      mom: ["🛑", g("כשהסימן מופיע, אני יכול…", "כשהסימן מופיע, אני יכולה…"), g("סמן מה שתוכל לעשות באמת.", "סמני מה שתוכלי לעשות באמת.")],
+      adv: ["🛡️", g("עוד לפני, אני יכול…", "עוד לפני, אני יכולה…"), "מה אפשר להכין מראש?"]
+    };
+  }
+  var CAPS = ["1. לפני", "2. הרגע הראשון", "3. מה עשיתי", "4. ההסתבכות", "5. הסוף"];
+  var COLORS = ["#1f2d3d", "#e53e3e", "#3182ce", "#38a169", "#d69e2e"];
+  var TOTAL = 13, cur = 0;
+  var canvases = [], histories = [], texts = [], audios = {};
+
+  // ---------- speech ----------
+  var heVoice = null;
+  function loadVoice() { if (!window.speechSynthesis) return; heVoice = speechSynthesis.getVoices().filter(function (v) { return /^(he|iw)/i.test(v.lang); })[0] || null; voiceNote(); }
+  function voiceNote() { $("voiceNote").textContent = S.read && (!window.speechSynthesis || !heVoice) ? "במכשיר הזה אין קול עברי, ולכן יש להקריא לילד." : ""; }
+  function speak(t) {
+    if (!S.read || !window.speechSynthesis) return;
+    speechSynthesis.cancel();
+    var u = new SpeechSynthesisUtterance(String(t).replace(/[\u{1F000}-\u{1FFFF}☀-➿️‍]/gu, "")); u.lang = "he-IL"; u.rate = 0.9;
+    if (heVoice) u.voice = heVoice;
+    speechSynthesis.speak(u);
+  }
+  if (window.speechSynthesis) { loadVoice(); speechSynthesis.onvoiceschanged = loadVoice; }
+
+  function header(step, ico, title, hint) {
+    step.innerHTML = "";
+    var top = el("div", "top");
+    top.appendChild(el("div", "ttl", esc(title)));
+    var say = el("button", "say", "🔊"); say.type = "button"; say.onclick = function () { speak(title + ". " + (hint || "")); };
+    top.appendChild(say);
+    step.appendChild(top);
+    if (hint) step.appendChild(el("div", "hint", esc(hint)));
+  }
+
+  var IC = {
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    stop: '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    undo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l6 6-6 6"/><path d="M21 12H10a6 6 0 0 0 0 12"/></svg>'
+  };
+  IC.undo = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>';
+  function pencil(col) { return '<svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.6L15.6 5a2.3 2.3 0 0 1 3.3 3.3L8.6 18.8z" fill="' + col + '" stroke="#1f2d3d" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 20l1.2-4.6 3.4 3.4z" fill="#f3d9b1" stroke="#1f2d3d" stroke-width="1.2" stroke-linejoin="round"/><path d="M4 20l.5-1.9 1.4 1.4z" fill="' + col + '"/></svg>'; }
+
+  // ---------- recorder ----------
+  function makeRec(key, extra, noteEl) {
+    var rec = el("div", "rec" + (extra ? " extra" : ""));
+    var rb = el("button", "rec-btn", IC.mic); rb.type = "button"; rb.title = "הקלטה";
+    var play = el("button", "rec-play", IC.play); play.type = "button"; play.title = "השמעה";
+    var del = el("button", "rec-del", IC.trash); del.type = "button"; del.title = "מחיקת ההקלטה";
+    var note = noteEl || el("span", "rec-note", "");
+    var mr = null, chunks = [], player = null;
+    rb.onclick = function () {
+      if (mr && mr.state === "recording") { mr.stop(); return; }
+      if (!navigator.mediaDevices || !window.MediaRecorder) { note.textContent = "אין אפשרות להקליט בדפדפן הזה."; return; }
+      note.textContent = "אם מופיעה בקשה לשימוש במיקרופון, יש לאשר.";
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+        chunks = []; mr = new MediaRecorder(stream);
+        mr.ondataavailable = function (e) { if (e.data.size) chunks.push(e.data); };
+        mr.onstop = function () {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          var type = mr.mimeType || "audio/webm";
+          if (audios[key]) URL.revokeObjectURL(audios[key].url);
+          audios[key] = { url: URL.createObjectURL(new Blob(chunks, { type: type })), ext: /mp4|aac/.test(type) ? ".m4a" : /ogg/.test(type) ? ".ogg" : ".webm" };
+          rb.classList.remove("live"); rb.innerHTML = IC.mic; rec.classList.add("has"); note.textContent = "";
+        };
+        mr.start(); rb.classList.add("live"); rb.innerHTML = IC.stop; note.textContent = "מקליט… לחיצה נוספת עוצרת.";
+      }).catch(function (err) {
+        var n = err && err.name;
+        note.textContent = n === "NotFoundError" ? "לא נמצא מיקרופון." : n === "NotReadableError" ? "המיקרופון תפוס בתוכנה אחרת." : "הגישה למיקרופון חסומה. מאפשרים אותה דרך סמל המיקרופון או המנעול שליד הכתובת.";
+      });
+    };
+    play.onclick = function () { if (!audios[key]) return; if (player) player.pause(); player = new Audio(audios[key].url); player.play(); };
+    del.onclick = function () { if (player) player.pause(); if (audios[key]) URL.revokeObjectURL(audios[key].url); audios[key] = null; rec.classList.remove("has"); };
+    rec.appendChild(rb); rec.appendChild(play); rec.appendChild(del); if (!noteEl) rec.appendChild(note);
+    return rec;
+  }
+
+  // ---------- drawing steps ----------
+  function buildDraw(stepEl, i) {
+    var d = DRAW()[i];
+    header(stepEl, d[0], d[1], d[2]);
+    var tools = el("div", "tools");
+    var c = canvases[i] || document.createElement("canvas");
+    if (!canvases[i]) { canvases[i] = c; histories[i] = []; c.width = 600; c.height = 450; c.dataset.color = COLORS[0]; }
+    COLORS.forEach(function (col) {
+      var b = el("button", "color" + (c.dataset.color === col ? " sel" : ""), pencil(col)); b.type = "button"; b.title = "עיפרון";
+      b.onclick = function () { c.dataset.color = col; tools.querySelectorAll(".color").forEach(function (x) { x.classList.remove("sel"); }); b.classList.add("sel"); };
+      tools.appendChild(b);
+    });
+    tools.appendChild(el("div", "spacer"));
+    var undo = el("button", "tool-btn", IC.undo); undo.type = "button"; undo.title = "מחק קו אחרון";
+    undo.onclick = function () { var h = histories[i]; if (h.length) c.getContext("2d").putImageData(h.pop(), 0, 0); };
+    var clr = el("button", "tool-btn", IC.trash); clr.type = "button"; clr.title = "מחק הכול";
+    clr.onclick = function () { var x = c.getContext("2d"); histories[i].push(x.getImageData(0, 0, c.width, c.height)); x.clearRect(0, 0, c.width, c.height); };
+    tools.appendChild(undo); tools.appendChild(clr);
+    var wrap = el("div", "canvas-wrap"); wrap.appendChild(c);
+    if (!texts[i]) { texts[i] = el("input", "txt-in"); texts[i].type = "text"; texts[i].placeholder = "אפשר גם לכתוב כאן"; }
+    if (!drawNotes[i]) drawNotes[i] = el("div", "draw-note", "");
+    var row = el("div", "row"); row.appendChild(texts[i]); row.appendChild(recs[i + 1] || (recs[i + 1] = makeRec(i + 1, false, drawNotes[i])));
+    stepEl.appendChild(wrap); stepEl.appendChild(tools); stepEl.appendChild(row); stepEl.appendChild(drawNotes[i]);
+    if (!c.dataset.bound) {
+      c.dataset.bound = 1;
+      var drawing = false, ctx = c.getContext("2d");
+      function pos(e) { var r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; }
+      c.addEventListener("pointerdown", function (e) {
+        histories[i].push(ctx.getImageData(0, 0, c.width, c.height)); if (histories[i].length > 30) histories[i].shift();
+        drawing = true; c.setPointerCapture(e.pointerId);
+        ctx.strokeStyle = c.dataset.color; ctx.lineWidth = Math.max(4, c.width / 140); ctx.lineCap = "round"; ctx.lineJoin = "round";
+        var p = pos(e); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0] + 0.1, p[1] + 0.1); ctx.stroke(); e.preventDefault();
+      });
+      c.addEventListener("pointermove", function (e) { if (!drawing) return; var p = pos(e); ctx.lineTo(p[0], p[1]); ctx.stroke(); e.preventDefault(); });
+      ["pointerup", "pointercancel"].forEach(function (n) { c.addEventListener(n, function () { drawing = false; }); });
+    }
+  }
+  // match the canvas pixels to its on-screen size, keeping what was drawn
+  function fitCanvas(c) {
+    var r = c.getBoundingClientRect(); if (!r.width || !r.height) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(r.width * dpr), h = Math.round(r.height * dpr);
+    if (Math.abs(w - c.width) < 4 && Math.abs(h - c.height) < 4) return;
+    var tmp = document.createElement("canvas"); tmp.width = c.width; tmp.height = c.height; tmp.getContext("2d").drawImage(c, 0, 0);
+    c.width = w; c.height = h; c.getContext("2d").drawImage(tmp, 0, 0);
+    var i = canvases.indexOf(c); if (i >= 0) histories[i] = [];
+  }
+  var recs = {}, drawNotes = [];
+
+  // ---------- pick steps ----------
+  function itemsFor(key) {
+    if (key === "feel") return FEEL.map(function (f) { return { id: f[1], i: f[0], l: f[1] }; });
+    if (key === "feelEnd") return FEEL_END.map(function (f) { return { id: f[1], i: f[0], l: f[1] }; });
+    if (key === "sign") return SIGNS();
+    if (key === "mom") return forCtx(MOMENT());
+    return forCtx(ADVANCE());
+  }
+  function buildPick(stepEl, key, n, grp) {
+    var t = PICK()[grp || key];
+    header(stepEl, t[0], t[1], t[2]);
+    var list = itemsFor(key).slice();
+    Object.keys(S[key]).forEach(function (k) { if (!list.some(function (x) { return x.id === k; })) delete S[key][k]; });
+    if (grp) list = list.filter(function (x) { return x.grp === grp; });
+    var okey = key + (grp || "");
+    list.push({ id: "__other", i: "✏️", l: "משהו אחר" });
+    var cols = list.length > 12 ? 4 : list.length > 6 ? 3 : 2;
+    if (key === "feel") cols = 3;
+    if (key === "feelEnd") cols = 4;
+    var grid = el("div", "grid"); grid.style.gridTemplateColumns = "repeat(" + cols + ", 1fr)";
+    grid.style.gridTemplateRows = "repeat(" + Math.ceil(list.length / cols) + ", 1fr)";
+    var other = el("input", "txt-in other-in"); other.type = "text"; other.placeholder = "מה עוד?";
+    other.value = S.other[okey] || ""; if (other.value) other.classList.add("show");
+    other.oninput = function () { S.other[okey] = other.value; };
+    list.forEach(function (it) {
+      var b = el("button", "tile", '<span class="e">' + it.i + '</span><span class="l">' + esc(it.l) + "</span>"); b.type = "button";
+      if (it.id === "__other" ? !!S.other[okey] : S[key][it.id]) b.classList.add("on");
+      b.onclick = function () {
+        if (it.id === "__other") { other.classList.add("show"); b.classList.add("on"); other.focus(); return; }
+        S[key][it.id] = !S[key][it.id]; b.classList.toggle("on"); speak(it.l);
+      };
+      grid.appendChild(b);
+    });
+    stepEl.appendChild(grid); stepEl.appendChild(other);
+    stepEl.appendChild(recs[n] || (recs[n] = makeRec(n, true)));
+  }
+
+  function chosen(key) {
+    var all = itemsFor(key);
+    var m = all.filter(function (x) { return S[key][x.id]; });
+    (key === "sign" ? ["signbody", "signhead"] : [key]).forEach(function (ok, j) {
+      if (S.other[ok]) m.push({ id: "__o" + j, i: "✏️", l: S.other[ok], now: S.other[ok], p: S.other[ok] });
+    });
+    return m;
+  }
+  // ---------- summary ----------
+  function labels(key) { return chosen(key).map(function (x) { return x.l; }); }
+  var sumData = null;
+  function buildSummary() {
+    var st = $("sumStep"); st.innerHTML = "";
+    var d = new Date(), date = d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
+    var top = el("div", "top"); top.appendChild(el("div", "ttl", "הדף שלי")); st.appendChild(top);
+    var th = el("div", "thumbs");
+    canvases.forEach(function (c, i) {
+      var f = el("figure"); var img = document.createElement("img"); img.src = c.toDataURL("image/png"); img.alt = CAPS[i];
+      f.appendChild(img); f.appendChild(el("figcaption", "", String(i + 1))); th.appendChild(f);
+    });
+    st.appendChild(th);
+    function join(a) { return a.length ? a.join(", ") : "—"; }
+    var feel = join(labels("feel")), feelEnd = join(labels("feelEnd")), sign = join(labels("sign")), mom = join(labels("mom")), adv = join(labels("adv"));
+    st.appendChild(el("div", "srow", "<b>💭 ברגע הראשון:</b> " + esc(feel)));
+    st.appendChild(el("div", "srow", "<b>💭 בסוף:</b> " + esc(feelEnd)));
+    st.appendChild(el("div", "srow", "<b>🚦 סימן האזהרה:</b> " + esc(sign)));
+    st.appendChild(el("div", "sum-plan", "<b>" + g("מה אני יכול לעשות", "מה אני יכולה לעשות") + "</b><br>כשהסימן מופיע: " + esc(mom) + "<br>עוד לפני: " + esc(adv)));
+    var keys = Object.keys(audios).filter(function (k) { return audios[k]; });
+    if (keys.length) {
+      var r = el("div", "recs");
+      var all = el("button", "", "💾 שמירת ההקלטות"); all.type = "button";
+      all.onclick = function () { keys.forEach(function (k, n) { setTimeout(function () { var a = document.createElement("a"); a.href = audios[k].url; a.download = "הקלטה " + k + audios[k].ext; document.body.appendChild(a); a.click(); a.remove(); }, n * 400); }); };
+      r.appendChild(all);
+      var again = el("button", "", "🔄 דף חדש"); again.type = "button"; again.onclick = function () { if (confirmNew()) location.reload(); };
+      r.appendChild(again);
+      st.appendChild(r);
+    } else {
+      var r2 = el("div", "recs"); var again2 = el("button", "", "🔄 דף חדש"); again2.type = "button"; again2.onclick = function () { location.reload(); }; r2.appendChild(again2); st.appendChild(r2);
+    }
+    sumData = { date: date, feel: feel, feelEnd: feelEnd, sign: sign, mom: mom, adv: adv };
+  }
+  function confirmNew() { return true; }
+
+  function wrapText(x, text, maxW) {
+    var words = String(text).split(/\s+/), lines = [], line = "";
+    words.forEach(function (w) { var t = line ? line + " " + w : w; if (x.measureText(t).width > maxW && line) { lines.push(line); line = w; } else line = t; });
+    if (line) lines.push(line); return lines;
+  }
+  function renderImage() {
+    var W = 1000, P = 30, F = "Arial, sans-serif", COLS = 2, gap = 16;
+    var cw = (W - 2 * P - gap) / COLS;
+    var rows = [["💭 מה הרגשתי ברגע הראשון:", sumData.feel], ["💭 מה הרגשתי בסוף:", sumData.feelEnd], ["🚦 סימן האזהרה שלי:", sumData.sign], [g("🛑 כשהסימן מופיע, אני יכול:", "🛑 כשהסימן מופיע, אני יכולה:"), sumData.mom, true], [g("🛡️ עוד לפני, אני יכול:", "🛡️ עוד לפני, אני יכולה:"), sumData.adv, true]];
+    var c = document.createElement("canvas"); c.width = W; c.height = 100;
+    function paint(x, draw) {
+      var y = P; x.direction = "rtl"; x.textBaseline = "top";
+      if (draw) { x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height); x.strokeStyle = "#2b6cb0"; x.lineWidth = 6; x.strokeRect(3, 3, W - 6, c.height - 6); }
+      x.textAlign = "center"; x.font = "bold 36px " + F; if (draw) { x.fillStyle = "#1f4f82"; x.fillText("🧭 מה קרה שם?", W / 2, y); } y += 50;
+      x.font = "18px " + F; if (draw) { x.fillStyle = "#4a5a6a"; x.fillText("תאריך: " + sumData.date, W / 2, y); } y += 38;
+      x.font = "16px " + F;
+      var tl = canvases.map(function (cv, i) { return texts[i].value.trim() ? wrapText(x, texts[i].value.trim(), cw - 16) : []; });
+      for (var r = 0; r < canvases.length; r += COLS) {
+        var ih = 0, maxL = 0;
+        for (var k = r; k < r + COLS && k < canvases.length; k++) { ih = Math.max(ih, cw * canvases[k].height / canvases[k].width); maxL = Math.max(maxL, tl[k].length); }
+        ih = Math.min(ih, cw * 0.9);
+        var ch = 30 + ih + maxL * 22 + 12;
+        for (var j = 0; j < COLS && r + j < canvases.length; j++) {
+          var cv = canvases[r + j], cx = W - P - (j + 1) * cw - j * gap;
+          if (!draw) continue;
+          x.fillStyle = "#fff"; x.fillRect(cx, y, cw, ch); x.strokeStyle = "#9cc3e8"; x.lineWidth = 2; x.strokeRect(cx, y, cw, ch);
+          x.fillStyle = "#2b6cb0"; x.fillRect(cx, y, cw, 30); x.fillStyle = "#fff"; x.font = "bold 16px " + F; x.textAlign = "center"; x.fillText(CAPS[r + j], cx + cw / 2, y + 7);
+          var sc = Math.min(cw / cv.width, ih / cv.height), dw = cv.width * sc, dh = cv.height * sc;
+          x.drawImage(cv, cx + (cw - dw) / 2, y + 30 + (ih - dh) / 2, dw, dh);
+          x.font = "16px " + F; x.fillStyle = "#1f2d3d"; x.textAlign = "right";
+          tl[r + j].forEach(function (l, m) { x.fillText(l, cx + cw - 8, y + 36 + ih + m * 22); });
+        }
+        y += ch + 14;
+      }
+      rows.forEach(function (row) {
+        x.font = "20px " + F; var lines = wrapText(x, row[1], W - 2 * P - 24), h = 12 + 30 + lines.length * 28 + 10;
+        if (draw) {
+          x.fillStyle = row[2] ? "#fff8e1" : "#f6f8fa"; x.fillRect(P, y, W - 2 * P, h);
+          x.strokeStyle = row[2] ? "#f0c94a" : "#e2e8f0"; x.lineWidth = 2; x.strokeRect(P, y, W - 2 * P, h);
+          x.textAlign = "right"; x.font = "bold 20px " + F; x.fillStyle = "#1f4f82"; x.fillText(row[0], W - P - 12, y + 12);
+          x.font = "20px " + F; x.fillStyle = "#1f2d3d"; lines.forEach(function (l, m) { x.fillText(l, W - P - 12, y + 42 + m * 28); });
+        }
+        y += h + 12;
+      });
+      return y + 20;
+    }
+    c.height = paint(c.getContext("2d"), false); paint(c.getContext("2d"), true);
+    return c;
+  }
+  function saveImage() {
+    if (!sumData) buildSummary();
+    renderImage().toBlob(function (blob) {
+      var name = "מה קרה שם.png", file = null;
+      try { file = new File([blob], name, { type: "image/png" }); } catch (e) {}
+      if (file && navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: "מה קרה שם?" }).catch(function () {});
+      else { var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+    }, "image/png");
+  }
+
+  // ---------- settings ----------
+  function seg(id, opts, get, set) {
+    var box = $(id); box.innerHTML = "";
+    opts.forEach(function (o) {
+      var b = el("button", get() === o[0] ? "on" : "", o[1]); b.type = "button";
+      b.onclick = function () { set(o[0]); box.querySelectorAll("button").forEach(function (x) { x.classList.remove("on"); }); b.classList.add("on"); };
+      box.appendChild(b);
+    });
+  }
+  var q = new URLSearchParams(location.search);
+  if (q.has("g") || q.has("c") || q.has("r")) {
+    if (q.get("g") === "f") S.gender = "f";
+    if (["school", "home", "both"].indexOf(q.get("c")) >= 0) S.ctx = q.get("c");
+    S.read = q.get("r") === "1";
+    $("settings").style.visibility = "hidden";
+  }
+  document.body.classList.toggle("reading", S.read);
+  seg("setGender", [["m", '<svg class="se" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="36" r="22" fill="#f2c9a0"/><path d="M10 34c0-15 10-24 22-24s22 9 22 24c-3-6-8-11-15-12-5 4-14 6-25 6-2 2-3 4-4 6z" fill="#3b2a20"/><circle cx="24" cy="38" r="2.6" fill="#2a1d16"/><circle cx="40" cy="38" r="2.6" fill="#2a1d16"/><path d="M25 47c4 4 10 4 14 0" stroke="#a0522d" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="19" cy="45" r="3" fill="#f4a9a0" opacity=".6"/><circle cx="45" cy="45" r="3" fill="#f4a9a0" opacity=".6"/></svg>ילד'], ["f", '<svg class="se" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="9" cy="30" r="7" fill="#3b2a20"/><circle cx="55" cy="30" r="7" fill="#3b2a20"/><circle cx="32" cy="36" r="21" fill="#f2c9a0"/><path d="M11 36c-1-16 9-26 21-26s22 10 21 26c-4-8-10-13-17-14-3 5-11 8-20 8-2 2-4 4-5 6z" fill="#3b2a20"/><circle cx="12" cy="24" r="3" fill="#e05a7a"/><circle cx="52" cy="24" r="3" fill="#e05a7a"/><circle cx="24" cy="39" r="2.6" fill="#2a1d16"/><circle cx="40" cy="39" r="2.6" fill="#2a1d16"/><path d="M25 47c4 4 10 4 14 0" stroke="#a0522d" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="19" cy="45" r="3" fill="#f4a9a0" opacity=".6"/><circle cx="45" cy="45" r="3" fill="#f4a9a0" opacity=".6"/></svg>ילדה']], function () { return S.gender; }, function (v) { S.gender = v; });
+  seg("setCtx", [["school", '<span class="se">🏫</span>בית ספר'], ["home", '<span class="se">🏠</span>בית']], function () { return S.ctx; }, function (v) { S.ctx = v; });
+  $("infoBtn").onclick = function () { $("ov").classList.add("show"); };
+  $("ovClose").onclick = function () { $("ov").classList.remove("show"); };
+
+  // ---------- navigation ----------
+  function show(n) {
+    cur = Math.max(0, Math.min(TOTAL - 1, n));
+    if (window.speechSynthesis) speechSynthesis.cancel();
+    var st = document.querySelector('[data-step="' + cur + '"]');
+    if (st.dataset.draw != null) buildDraw(st, +st.dataset.draw);
+    else if (st.dataset.pick) buildPick(st, st.dataset.pick, cur, st.dataset.grp);
+    else if (cur === 12) buildSummary();
+    document.querySelectorAll(".step").forEach(function (s) { s.classList.toggle("active", s === st); });
+    if (st.dataset.draw != null) fitCanvas(canvases[+st.dataset.draw]);
+    var dots = $("dots"); dots.innerHTML = "";
+    for (var i = 0; i < TOTAL; i++) dots.appendChild(el("div", "dot" + (i < cur ? " done" : "") + (i === cur ? " now" : "")));
+    $("back").classList.toggle("hide", cur === 0);
+    $("next").textContent = cur === 0 ? "מתחילים" : cur === TOTAL - 2 ? "סיימתי ✓" : cur === TOTAL - 1 ? "💾 שמירה כתמונה" : "הבא";
+  }
+  window.addEventListener("resize", function () { var st = document.querySelector(".step.active"); if (st && st.dataset.draw != null) fitCanvas(canvases[+st.dataset.draw]); });
+  $("next").onclick = function () { if (cur === TOTAL - 1) saveImage(); else show(cur + 1); };
+  $("back").onclick = function () { show(cur - 1); };
+  window.addEventListener("beforeunload", function (e) { if (cur > 0 && Object.keys(audios).some(function (k) { return audios[k]; })) { e.preventDefault(); e.returnValue = ""; } });
+  for (var k = 0; k < 5; k++) buildDraw(document.querySelector('[data-step="' + (k + 1) + '"]'), k);
+  show(parseInt(location.hash.slice(1), 10) || 0);
+})();
+</script>
+</body>
+</html>
