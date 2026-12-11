@@ -227,7 +227,7 @@
   function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 
   var ICON_RELAX = '<svg viewBox="0 10 64 44" width="1.2em" height="1em"><rect x="6" y="30" width="52" height="16" rx="5" fill="#c77d4a"/><rect x="10" y="21" width="44" height="13" rx="5" fill="#d9925e"/><rect x="2" y="26" width="11" height="22" rx="5" fill="#b56a38"/><rect x="51" y="26" width="11" height="22" rx="5" fill="#b56a38"/><rect x="10" y="44" width="4" height="8" rx="2" fill="#7a4522"/><rect x="50" y="44" width="4" height="8" rx="2" fill="#7a4522"/><rect x="18" y="22" width="34" height="11" rx="5.5" fill="#4a90d9"/><rect x="44" y="20" width="10" height="7" rx="3.5" fill="#f2c9a0"/><circle cx="15" cy="20" r="9" fill="#f6c343"/><path d="M10 19q2.2 2.2 4.4 0M16 19q2.2 2.2 4.4 0" stroke="#5a3a1a" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M11.5 24q3.5 3 7 0" stroke="#5a3a1a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
-  var ICON_SPINNER = '<svg viewBox="2 6 60 58" width="1em" height="1em"><g transform="rotate(-10 32 36)"><path d="M32 12a10 10 0 0 1 8 16l8 12a10 10 0 1 1-6 8H22a10 10 0 1 1-6-8l8-12a10 10 0 0 1 8-16z" fill="#3a7bd5"/><circle cx="32" cy="22" r="6" fill="#bcd6f5"/><circle cx="16" cy="48" r="6" fill="#bcd6f5"/><circle cx="48" cy="48" r="6" fill="#bcd6f5"/><circle cx="32" cy="38" r="7" fill="#f6c343" stroke="#c99a10" stroke-width="2"/></g><path d="M8 26a26 26 0 0 1 10-14M56 26a26 26 0 0 0-10-14" stroke="#9cc3e8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  var ICON_SQUEEZE = '<svg viewBox="2 2 60 60" width="1em" height="1em"><path d="M10 20l-5-4M12 13l-3-6M20 10l0-6" stroke="#9aa8b6" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="34" cy="28" rx="18" ry="15" fill="#8e6fd1"/><circle cx="26" cy="21" r="2.2" fill="#b9a5ea"/><circle cx="40" cy="19" r="2" fill="#b9a5ea"/><circle cx="33" cy="30" r="1.8" fill="#b9a5ea"/><g fill="#f2c9a0" stroke="#c99470" stroke-width="1.4"><path d="M14 56c-2-10 0-18 6-22h30c5 0 7 4 6 8l-2 14z"/><rect x="20" y="26" width="9" height="18" rx="4.5"/><rect x="28" y="24" width="9" height="20" rx="4.5"/><rect x="36" y="25" width="9" height="19" rx="4.5"/><rect x="44" y="28" width="8.5" height="16" rx="4.25"/><rect x="13" y="37" width="28" height="10" rx="5" transform="rotate(-8 27 42)"/></g></svg>';
   var FEEL = [["😠","כעס"],["😢","עצב"],["😨","פחד"],["🫣","בושה"],["😕","בלבול"],["😞","אכזבה"],["😣","לחץ"],["😒","קנאה"],["🤦","תסכול"],["😑","שעמום"]];
   var FEEL_END = FEEL.concat([["🙇","חרטה"],[ICON_RELAX,"הקלה"]]);
 
@@ -268,7 +268,7 @@
       { id: "m9", c: "home", i: "🙋", l: "לפנות לאבא או לאמא", p: "לפנות לאבא, לאמא או למבוגר אחר" },
       { id: "m10", c: "both", i: "💬", l: "משפט מרגיע", p: "לומר לעצמי משפט מרגיע" },
       { id: "m11", c: "both", i: "🤝", l: "שמבוגר יהיה לידי", p: "לבקש שמבוגר יהיה לידי" },
-      { id: "m12", c: "both", i: ICON_SPINNER, l: "חפץ מרגיע", p: "להחזיק חפץ מרגיע" }
+      { id: "m12", c: "both", i: ICON_SQUEEZE, l: "חפץ מרגיע", p: "להחזיק חפץ מרגיע" }
     ];
   }
   function ADVANCE() {
