@@ -614,12 +614,21 @@
       shareOrDownload(makeZip(files), "עוצרים וחושבים " + stamp + ".zip");
     });
   }
-  function shareOrDownload(blob, name) {
-    var file = null;
-    try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "עוצרים וחושבים" }).catch(function () {}); return; }
-    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  function download(blob, name) {
+    var a = document.createElement("a"), u = URL.createObjectURL(blob); a.href = u; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
   }
+  // phones: share sheet (to WhatsApp, Files and so on); computers: a normal download
+  function shareOrDownload(blob, name) {
+    var file = null, mobile = window.matchMedia && matchMedia("(pointer: coarse)").matches;
+    try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
+    if (mobile && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file], title: "עוצרים וחושבים" }).catch(function (err) { if (!err || err.name !== "AbortError") download(blob, name); });
+      return;
+    }
+    download(blob, name);
+  }
+
 
   function loadZip(file) {
     file.arrayBuffer().then(readZip).then(function (jobs) {
