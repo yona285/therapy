@@ -71,7 +71,10 @@
   /* settings */
   .intro-ico { font-size: 56px; text-align: center; line-height: 1; }
   .intro-t { font-size: 30px; font-weight: bold; text-align: center; color: #1f4f82; }
-  .intro-s { display: none; flex: 1; font-size: 21px; text-align: center; color: #4a5a6a; line-height: 1.5; padding-top: 30px; }
+  .splash-t { font-size: 38px; font-weight: bold; text-align: center; color: #1f4f82; margin-top: 4vh; flex: none; }
+  .splash-img { flex: 1; min-height: 0; width: 100%; max-height: 330px; align-self: center; }
+  .splash-s { font-size: 21px; text-align: center; color: #4a5a6a; flex: none; margin-bottom: 2vh; }
+  .dots.off { visibility: hidden; }
   .settings { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .set-q { font-size: 15px; font-weight: bold; color: #4a5a6a; margin-top: 4px; }
   .seg { display: flex; gap: 8px; }
@@ -126,7 +129,7 @@
   .btn { height: 58px; border-radius: 16px; font-size: 20px; font-weight: bold; }
   .btn.next { flex: 2; background: #2b6cb0; color: #fff; }
   .btn.back { flex: 1; background: #edf1f5; color: #3a4a5a; }
-  .btn.hide { visibility: hidden; }
+  .btn.hide { display: none; }
 
   /* overlay */
   .ov { position: fixed; inset: 0; background: rgba(20,40,60,.45); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 5; }
@@ -162,9 +165,37 @@
 <div class="app">
   <div class="dots" id="dots"></div>
 
+  <section class="step" id="splash">
+    <div class="splash-t">עוצרים וחושבים</div>
+    <svg class="splash-img" aria-hidden="true" viewBox="0 0 260 200">
+  <circle cx="88" cy="112" r="78" fill="#e53e3e"/>
+  <circle cx="88" cy="112" r="70" fill="none" stroke="#fff" stroke-width="5"/>
+  <g fill="#fff">
+    <rect x="60" y="98" width="58" height="62" rx="18"/>
+    <rect x="61" y="62" width="12" height="52" rx="6"/>
+    <rect x="75" y="52" width="12" height="60" rx="6"/>
+    <rect x="89" y="54" width="12" height="58" rx="6"/>
+    <rect x="103" y="64" width="12" height="50" rx="6"/>
+    <rect x="108" y="96" width="13" height="48" rx="6.5" transform="rotate(32 114.5 140)"/>
+  </g>
+  <circle cx="168" cy="92" r="6" fill="#9cc3e8"/>
+  <circle cx="180" cy="76" r="9" fill="#9cc3e8"/>
+  <ellipse cx="215" cy="46" rx="40" ry="36" fill="#eaf2fb" stroke="#9cc3e8" stroke-width="4"/>
+  <path d="M215 22a16 16 0 0 0-10 28.5c2.5 2 3.5 4 3.5 7h13c0-3 1-5 3.5-7A16 16 0 0 0 215 22z" fill="#f6c343" stroke="#c99a10" stroke-width="2.5"/>
+  <g stroke="#f6c343" stroke-width="3" stroke-linecap="round"><path d="M215 14v-5M193 24l-4-4M237 24l4-4M187 42h-5M243 42h5"/></g>
+  <rect x="208" y="60" width="14" height="5" rx="2" fill="#8a96a3"/>
+  <rect x="209" y="66" width="12" height="4" rx="2" fill="#8a96a3"/>
+</svg>
+
+    <div class="splash-s">מה קרה, ומה אעשה בפעם הבאה?</div>
+    <div class="intro-links">
+      <button class="info-btn" id="infoBtn" type="button">ℹ️ למבוגר: איך עובדים עם הדף</button>
+      <button class="info-btn" id="openBtn" type="button">📂 פתיחת דף שמור</button>
+    </div>
+    <input type="file" id="openFile" accept=".zip,application/zip" hidden>
+  </section>
+
   <section class="step" data-step="0">
-    <div class="intro-t">עוצרים וחושבים</div>
-    <div class="intro-s">נבין יחד מה הסתבך, ונכין תוכנית לפעם הבאה.</div>
     <div class="settings" id="settings">
       <div class="set-q">אני</div>
       <div class="seg big" id="setGender"></div>
@@ -172,11 +203,6 @@
       <div class="seg big" id="setCtx"></div>
       <div class="voice-note" id="voiceNote"></div>
     </div>
-    <div class="intro-links">
-      <button class="info-btn" id="infoBtn" type="button">ℹ️ למבוגר: איך עובדים עם הדף</button>
-      <button class="info-btn" id="openBtn" type="button">📂 פתיחת דף שמור</button>
-    </div>
-    <input type="file" id="openFile" accept=".zip,application/zip" hidden>
   </section>
 
   <section class="step" data-step="1" data-draw="0"></section>
@@ -723,13 +749,14 @@
       box.appendChild(b);
     });
   }
+  var PRESET = false;
   var q = new URLSearchParams(location.search);
   if (q.has("g") || q.has("c") || q.has("r")) {
     if (q.get("g") === "f") S.gender = "f";
     if (["school", "home", "both"].indexOf(q.get("c")) >= 0) S.ctx = q.get("c");
     S.read = q.get("r") === "1";
     $("settings").style.display = "none";
-    document.querySelector(".intro-s").style.display = "block";
+    PRESET = true;
   }
   document.body.classList.toggle("reading", S.read);
   seg("setGender", [["m", '<svg class="se" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="32" cy="36" r="22" fill="#f2c9a0"/><path d="M10 34c0-15 10-24 22-24s22 9 22 24c-3-6-8-11-15-12-5 4-14 6-25 6-2 2-3 4-4 6z" fill="#3b2a20"/><circle cx="24" cy="38" r="2.6" fill="#2a1d16"/><circle cx="40" cy="38" r="2.6" fill="#2a1d16"/><path d="M25 47c4 4 10 4 14 0" stroke="#a0522d" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="19" cy="45" r="3" fill="#f4a9a0" opacity=".6"/><circle cx="45" cy="45" r="3" fill="#f4a9a0" opacity=".6"/></svg>ילד'], ["f", '<svg class="se" viewBox="0 0 64 64" width="64" height="64" aria-hidden="true"><circle cx="9" cy="30" r="7" fill="#3b2a20"/><circle cx="55" cy="30" r="7" fill="#3b2a20"/><circle cx="32" cy="36" r="21" fill="#f2c9a0"/><path d="M11 36c-1-16 9-26 21-26s22 10 21 26c-4-8-10-13-17-14-3 5-11 8-20 8-2 2-4 4-5 6z" fill="#3b2a20"/><circle cx="12" cy="24" r="3" fill="#e05a7a"/><circle cx="52" cy="24" r="3" fill="#e05a7a"/><circle cx="24" cy="39" r="2.6" fill="#2a1d16"/><circle cx="40" cy="39" r="2.6" fill="#2a1d16"/><path d="M25 47c4 4 10 4 14 0" stroke="#a0522d" stroke-width="2.6" fill="none" stroke-linecap="round"/><circle cx="19" cy="45" r="3" fill="#f4a9a0" opacity=".6"/><circle cx="45" cy="45" r="3" fill="#f4a9a0" opacity=".6"/></svg>ילדה']], function () { return S.gender; }, function (v) { S.gender = v; });
@@ -741,9 +768,10 @@
 
   // ---------- navigation ----------
   function show(n) {
-    cur = Math.max(0, Math.min(TOTAL - 1, n));
+    cur = n < 0 ? -1 : Math.min(TOTAL - 1, n);
     if (window.speechSynthesis) speechSynthesis.cancel();
-    var st = document.querySelector('[data-step="' + cur + '"]');
+    var st = cur < 0 ? $("splash") : document.querySelector('[data-step="' + cur + '"]');
+    $("dots").classList.toggle("off", cur < 0);
     if (st.dataset.draw != null) buildDraw(st, +st.dataset.draw);
     else if (st.dataset.pick) buildPick(st, st.dataset.pick, cur, st.dataset.grp);
     else if (cur === 12) buildSummary();
@@ -751,16 +779,16 @@
     if (st.dataset.draw != null) fitCanvas(canvases[+st.dataset.draw]);
     var dots = $("dots"); dots.innerHTML = "";
     for (var i = 0; i < TOTAL; i++) dots.appendChild(el("div", "dot" + (i < cur ? " done" : "") + (i === cur ? " now" : "")));
-    $("back").classList.toggle("hide", cur === 0);
-    $("next").textContent = cur === 0 ? "מתחילים" : cur === TOTAL - 2 ? "סיימתי ✓" : cur === TOTAL - 1 ? "💾 שמירת הכול" : "הבא";
+    $("back").classList.toggle("hide", cur < 0);
+    $("next").textContent = cur < 0 ? "מתחילים" : cur === TOTAL - 2 ? "סיימתי ✓" : cur === TOTAL - 1 ? "💾 שמירת הכול" : "הבא";
   }
   window.addEventListener("resize", function () { var st = document.querySelector(".step.active"); if (st && st.dataset.draw != null) fitCanvas(canvases[+st.dataset.draw]); });
-  $("next").onclick = function () { if (cur === TOTAL - 1) saveZip(); else show(cur + 1); };
-  $("back").onclick = function () { show(cur - 1); };
+  $("next").onclick = function () { if (cur === TOTAL - 1) saveZip(); else if (cur < 0) show(PRESET ? 1 : 0); else show(cur + 1); };
+  $("back").onclick = function () { show(cur === 0 || (PRESET && cur === 1) ? -1 : cur - 1); };
   var leaving = false;
   window.addEventListener("beforeunload", function (e) { if (!leaving && cur > 0 && Object.keys(audios).some(function (k) { return audios[k]; })) { e.preventDefault(); e.returnValue = ""; } });
   for (var k = 0; k < 5; k++) buildDraw(document.querySelector('[data-step="' + (k + 1) + '"]'), k);
-  show(parseInt(location.hash.slice(1), 10) || 0);
+  var h0 = parseInt(location.hash.slice(1), 10); show(isNaN(h0) ? -1 : h0);
 })();
 </script>
 </body>
