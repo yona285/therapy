@@ -61,6 +61,8 @@
   .grid.four { grid-template-columns: repeat(4, 1fr); }
   .tile { container-type: size; position: relative; border: 2px solid #d5dde6; border-radius: 14px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; min-height: 0; overflow: hidden; }
   .tile .e { font-size: 44px; font-size: min(calc(100cqh - 30px), 60cqw, 84px); line-height: 1; }
+  .tile .e svg { width: 1.45em; height: 1.2em; display: block; }
+  .pill .pe svg { width: 1.3em; height: 1.1em; vertical-align: middle; }
   .tile .l { font-size: 15px; font-size: clamp(14px, 15cqw, 19px); line-height: 1.1; text-align: center; }
   .tile.on { border-color: #2b6cb0; background: #e6f0fb; }
   .tile.on::after { content: "✓"; position: absolute; top: 3px; left: 6px; font-size: 14px; font-weight: bold; color: #2b6cb0; }
@@ -224,8 +226,10 @@
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function esc(s) { var d = document.createElement("div"); d.textContent = s; return d.innerHTML; }
 
-  var FEEL = [["😠","כעס"],["😢","עצב"],["😨","פחד"],["🫣","בושה"],["😕","בלבול"],["😞","אכזבה"],["😣","לחץ"],["😒","קנאה"],["😩","תסכול"],["😑","שעמום"]];
-  var FEEL_END = FEEL.concat([["🙇","חרטה"],["😮‍💨","הקלה"]]);
+  var ICON_RELAX = '<svg viewBox="0 10 64 44" width="1.2em" height="1em"><rect x="6" y="30" width="52" height="16" rx="5" fill="#c77d4a"/><rect x="10" y="21" width="44" height="13" rx="5" fill="#d9925e"/><rect x="2" y="26" width="11" height="22" rx="5" fill="#b56a38"/><rect x="51" y="26" width="11" height="22" rx="5" fill="#b56a38"/><rect x="10" y="44" width="4" height="8" rx="2" fill="#7a4522"/><rect x="50" y="44" width="4" height="8" rx="2" fill="#7a4522"/><rect x="18" y="22" width="34" height="11" rx="5.5" fill="#4a90d9"/><rect x="44" y="20" width="10" height="7" rx="3.5" fill="#f2c9a0"/><circle cx="15" cy="20" r="9" fill="#f6c343"/><path d="M10 19q2.2 2.2 4.4 0M16 19q2.2 2.2 4.4 0" stroke="#5a3a1a" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M11.5 24q3.5 3 7 0" stroke="#5a3a1a" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+  var ICON_SPINNER = '<svg viewBox="2 6 60 58" width="1em" height="1em"><g transform="rotate(-10 32 36)"><path d="M32 12a10 10 0 0 1 8 16l8 12a10 10 0 1 1-6 8H22a10 10 0 1 1-6-8l8-12a10 10 0 0 1 8-16z" fill="#3a7bd5"/><circle cx="32" cy="22" r="6" fill="#bcd6f5"/><circle cx="16" cy="48" r="6" fill="#bcd6f5"/><circle cx="48" cy="48" r="6" fill="#bcd6f5"/><circle cx="32" cy="38" r="7" fill="#f6c343" stroke="#c99a10" stroke-width="2"/></g><path d="M8 26a26 26 0 0 1 10-14M56 26a26 26 0 0 0-10-14" stroke="#9cc3e8" stroke-width="3" fill="none" stroke-linecap="round"/></svg>';
+  var FEEL = [["😠","כעס"],["😢","עצב"],["😨","פחד"],["🫣","בושה"],["😕","בלבול"],["😞","אכזבה"],["😣","לחץ"],["😒","קנאה"],["🤦","תסכול"],["😑","שעמום"]];
+  var FEEL_END = FEEL.concat([["🙇","חרטה"],[ICON_RELAX,"הקלה"]]);
 
   function SIGNS() {
     return [
@@ -236,7 +240,7 @@
       { id: "b5", i: "🌬️", l: "נשימה מהירה", now: "הנשימה שלי נהיית מהירה", grp: "body" },
       { id: "b6", i: "😬", l: "שיניים לחוצות", now: "השיניים שלי נלחצות", grp: "body" },
       { id: "b7", i: "😢", l: "דמעות", now: "עולות לי דמעות בעיניים", grp: "body" },
-      { id: "b8", i: "🫨", l: "רעדתי", now: g("אני רועד", "אני רועדת"), grp: "body" },
+      { id: "b8", i: "😱", l: "רעדתי", now: g("אני רועד", "אני רועדת"), grp: "body" },
       { id: "b9", i: "🥴", l: "הרגשתי חולשה", now: g("אני מרגיש חולשה", "אני מרגישה חולשה"), grp: "body" },
       { id: "h1", i: "👊", l: "רציתי להרביץ", now: "אני רוצה להרביץ", grp: "head" },
       { id: "h2", i: "😫", l: "רציתי לצעוק", now: "אני רוצה לצעוק", grp: "head" },
@@ -264,7 +268,7 @@
       { id: "m9", c: "home", i: "🙋", l: "לפנות לאבא או לאמא", p: "לפנות לאבא, לאמא או למבוגר אחר" },
       { id: "m10", c: "both", i: "💬", l: "משפט מרגיע", p: "לומר לעצמי משפט מרגיע" },
       { id: "m11", c: "both", i: "🤝", l: "שמבוגר יהיה לידי", p: "לבקש שמבוגר יהיה לידי" },
-      { id: "m12", c: "both", i: "🤲", l: "חפץ מרגיע ביד", p: "להחזיק חפץ מרגיע" }
+      { id: "m12", c: "both", i: ICON_SPINNER, l: "חפץ מרגיע", p: "להחזיק חפץ מרגיע" }
     ];
   }
   function ADVANCE() {
