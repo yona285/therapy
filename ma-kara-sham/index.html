@@ -274,7 +274,7 @@
       { id: "h7", i: "😟", l: "חשבתי שיקרה משהו רע", now: g("אני חושב שיקרה משהו רע", "אני חושבת שיקרה משהו רע"), grp: "head" },
       { id: "h8", i: "🤗", l: "רציתי שמישהו יהיה לידי", now: "אני רוצה שמישהו יהיה לידי", grp: "head" },
       { id: "h9", i: "🔁", l: "חשבתי על זה בלי הפסקה", now: g("אני חושב על זה בלי הפסקה", "אני חושבת על זה בלי הפסקה"), grp: "head" },
-      { id: "h10", i: FACE_EXPLODE, l: "הרגשתי שהראש מתפוצץ", now: "הראש שלי מתפוצץ", grp: "head" },
+      { id: "h10", i: FACE_EXPLODE, l: "הרגשתי שהראש שלי עומד להתפוצץ", now: g("אני מרגיש שהראש שלי עומד להתפוצץ", "אני מרגישה שהראש שלי עומד להתפוצץ"), grp: "head" },
       { id: "h11", i: FACE_REVENGE, l: "רציתי להחזיר לו", now: "אני רוצה להחזיר לו", grp: "head" },
       { id: "n0", i: "🤷", l: "לא שמתי לב לשום סימן", now: "", grp: "head" }
     ];
@@ -794,9 +794,12 @@
     var st = document.querySelector(".step.active"); if (!st) return;
     st.querySelectorAll(".tile").forEach(function (t) {
       var e = t.querySelector(".e"); if (!e) return;
-      e.style.fontSize = "";
+      var l = t.querySelector(".l");
+      e.style.fontSize = ""; if (l) l.style.fontSize = "";
       var fs = parseFloat(getComputedStyle(e).fontSize), guard = 0;
-      while (t.scrollHeight > t.clientHeight + 1 && fs > 16 && guard++ < 40) { fs -= 2; e.style.fontSize = fs + "px"; }
+      while (t.scrollHeight > t.clientHeight + 1 && fs > 34 && guard++ < 40) { fs -= 2; e.style.fontSize = fs + "px"; }
+      if (l) { var ls = parseFloat(getComputedStyle(l).fontSize); while (t.scrollHeight > t.clientHeight + 1 && ls > 12 && guard++ < 80) { ls -= 1; l.style.fontSize = ls + "px"; } }
+      while (t.scrollHeight > t.clientHeight + 1 && fs > 16 && guard++ < 120) { fs -= 2; e.style.fontSize = fs + "px"; }
     });
   }
   function show(n) {
