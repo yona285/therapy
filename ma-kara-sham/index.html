@@ -135,6 +135,27 @@
   .ov-box h3 { color: #1f4f82; margin-bottom: 8px; }
   .ov-box p { margin-bottom: 8px; }
   .ov-box button { margin-top: 6px; width: 100%; height: 50px; border-radius: 12px; background: #2b6cb0; color: #fff; font-size: 18px; font-weight: bold; }
+  .pnote { border-top: 1px solid #e2e8f0; padding: 8px 0; display: flex; flex-direction: column; gap: 6px; }
+  .ov-box .pnote .sum-play { margin: 0; align-self: flex-start; width: auto; height: 40px; background: #eaf2fb; color: #2b6cb0; font-size: 15px; font-weight: normal; }
+  .ov-box .pnote .sum-play.on { background: #2b6cb0; color: #fff; }
+  .pnote textarea { height: auto; padding: 8px 12px; resize: none; }
+  .ov-box button.skip { background: #edf1f5; color: #3a4a5a; }
+  #printArea { display: none; }
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    html, body { height: auto; overflow: visible; background: #fff; }
+    .app, .ov { display: none !important; }
+    #printArea { display: block; font-family: Arial, sans-serif; color: #000; direction: rtl; }
+    #printArea h1 { font-size: 22pt; text-align: center; margin: 0; }
+    .pdate { text-align: center; font-size: 11pt; margin-bottom: 8mm; }
+    .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-bottom: 5mm; }
+    .pcard { border: 1px solid #888; border-radius: 3mm; padding: 3mm; break-inside: avoid; }
+    .pcap { font-weight: bold; font-size: 12pt; margin-bottom: 2mm; }
+    .pcard img { display: block; width: 100%; max-height: 55mm; object-fit: contain; }
+    .ptxt { font-size: 12pt; margin-top: 2mm; }
+    .pmic { display: block; font-size: 10pt; color: #444; margin-top: 2mm; }
+    .prow { border: 1px solid #888; border-radius: 3mm; padding: 3mm; margin-bottom: 3mm; font-size: 12pt; break-inside: avoid; }
+  }
 </style>
 </head>
 <body>
@@ -177,6 +198,8 @@
   </div>
 </div>
 
+<div class="ov" id="pov"><div class="ov-box" id="pbox"></div></div>
+<div id="printArea"></div>
 <div class="ov" id="ov"><div class="ov-box">
   <h3>למבוגר: איך עובדים עם הדף</h3>
   <p>ממלאים את הדף אחרי שהמצב נרגע, ולא בזמן האירוע. כל דף עוסק במצב אחד.</p>
@@ -187,7 +210,7 @@
 
 <script>
 (function () {
-  var S = { gender: "m", ctx: "school", read: false, feel: {}, feelEnd: {}, sign: {}, mom: {}, adv: {}, other: {}, pSign: "", pAct: "", pAdv: "" };
+  var S = { gender: "m", ctx: "school", read: false, feel: {}, feelEnd: {}, sign: {}, mom: {}, adv: {}, other: {}, recNotes: {}, pSign: "", pAct: "", pAdv: "" };
   function g(m, f) { return S.gender === "f" ? f : m; }
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
@@ -479,11 +502,59 @@
     });
     st.appendChild(sc);
     var acts = el("div", "sum-acts");
+    var prn = el("button", "", "🖨️ הדפסה"); prn.type = "button"; prn.onclick = startPrint;
     var img = el("button", "", "🖼️ תמונה"); img.type = "button"; img.onclick = saveImage;
     var again = el("button", "", "🔄 דף חדש"); again.type = "button";
     again.onclick = function () { if (window.confirm("למחוק את כל מה שמולא ולהתחיל דף חדש?")) { leaving = true; location.reload(); } };
-    acts.appendChild(img); acts.appendChild(again); st.appendChild(acts);
+    acts.appendChild(prn); acts.appendChild(img); acts.appendChild(again); st.appendChild(acts);
     sumData = { date: date, feel: feel, feelEnd: feelEnd, sign: sign, mom: mom, adv: adv };
+  }
+
+  // ---------- print ----------
+  var STEP_NAMES = { 6: "מה הרגשתי ברגע הראשון", 7: "מה הרגשתי בסוף", 8: "סימן האזהרה בגוף", 9: "סימן האזהרה בראש", 10: "כשהסימן מופיע", 11: "עוד לפני" };
+  function noteFor(k) { return k <= 5 ? texts[k - 1].value.trim() : (S.recNotes[k] || "").trim(); }
+  function startPrint() {
+    var missing = Object.keys(audios).filter(function (k) { return audios[k] && !noteFor(+k); }).map(Number).sort(function (a, b) { return a - b; });
+    if (!missing.length) { doPrint(); return; }
+    var box = $("pbox"); box.innerHTML = "<h3>לפני ההדפסה</h3><p>יש הקלטות שלא נכתב לידן דבר. כדאי להקשיב ולכתוב משפט אחד, כדי שיופיע בדף המודפס. אפשר גם לדלג.</p>";
+    var inputs = {};
+    missing.forEach(function (k) {
+      var row = el("div", "pnote");
+      row.appendChild(el("b", "", esc(k <= 5 ? CAPS[k - 1] : STEP_NAMES[k])));
+      var pb = playBtn(k); if (pb) row.appendChild(pb);
+      var ta = el("textarea", "txt-in"); ta.rows = 2; ta.placeholder = "מה נאמר בהקלטה?"; inputs[k] = ta; row.appendChild(ta);
+      box.appendChild(row);
+    });
+    var go = el("button", "", "🖨️ להדפסה"); go.type = "button";
+    go.onclick = function () {
+      Object.keys(inputs).forEach(function (k) { var v = inputs[k].value.trim(); if (!v) return; if (+k <= 5) texts[k - 1].value = v; else S.recNotes[k] = v; });
+      $("pov").classList.remove("show"); buildSummary(); doPrint();
+    };
+    var skip = el("button", "skip", "דילוג והדפסה"); skip.type = "button";
+    skip.onclick = function () { $("pov").classList.remove("show"); doPrint(); };
+    box.appendChild(go); box.appendChild(skip);
+    $("pov").classList.add("show");
+  }
+  function doPrint() {
+    if (!sumData) buildSummary();
+    var mic = '<span class="pmic">🎙️ יש הקלטה בקובץ השמור</span>';
+    var h = '<h1>מה קרה שם?</h1><div class="pdate">' + esc(sumData.date) + '</div><div class="pgrid">';
+    canvases.forEach(function (c, i) {
+      var t = texts[i].value.trim();
+      h += '<div class="pcard"><div class="pcap">' + esc(CAPS[i]) + "</div>" + (isBlank(c) ? "" : '<img src="' + c.toDataURL("image/png") + '">') +
+        (t ? '<div class="ptxt">' + esc(t) + "</div>" : "") + (audios[i + 1] ? mic : "") + "</div>";
+    });
+    h += "</div>";
+    [["מה הרגשתי ברגע הראשון", sumData.feel, [6]], ["מה הרגשתי בסוף", sumData.feelEnd, [7]], ["סימן האזהרה שלי", sumData.sign, [8, 9]],
+     [g("כשהסימן מופיע, אני יכול", "כשהסימן מופיע, אני יכולה"), sumData.mom, [10]], [g("עוד לפני, אני יכול", "עוד לפני, אני יכולה"), sumData.adv, [11]]].forEach(function (r) {
+      var extra = r[2].map(function (k) { var n = (S.recNotes[k] || "").trim(); return (n ? '<div class="ptxt">' + esc(n) + "</div>" : "") + (audios[k] ? mic : ""); }).join("");
+      h += '<div class="prow"><b>' + esc(r[0]) + ":</b> " + esc(r[1]) + extra + "</div>";
+    });
+    $("printArea").innerHTML = h;
+    var imgs = [].slice.call($("printArea").querySelectorAll("img")), fired = false;
+    function fire() { if (fired) return; if (imgs.every(function (im) { return im.complete; })) { fired = true; setTimeout(function () { window.print(); }, 50); } }
+    imgs.forEach(function (im) { im.onload = im.onerror = fire; });
+    fire();
   }
 
   // ---------- zip (stored or deflated, no library needed) ----------
@@ -536,7 +607,7 @@
     });
     jobs.push(canvasBlob(renderImage()).then(blobBytes).then(function (b) { files.push({ name: "סיכום.png", data: b }); }));
     Promise.all(jobs).then(function () {
-      var data = { app: "ma-kara-sham", v: 1, date: sumData.date, gender: S.gender, ctx: S.ctx, feel: S.feel, feelEnd: S.feelEnd, sign: S.sign, mom: S.mom, adv: S.adv, other: S.other,
+      var data = { app: "ma-kara-sham", v: 1, date: sumData.date, gender: S.gender, ctx: S.ctx, feel: S.feel, feelEnd: S.feelEnd, sign: S.sign, mom: S.mom, adv: S.adv, other: S.other, recNotes: S.recNotes,
         texts: texts.map(function (t) { return t.value; }), audio: audioNames };
       files.unshift({ name: "data.json", data: enc.encode(JSON.stringify(data, null, 1)) });
       var d = new Date(), stamp = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
@@ -556,7 +627,7 @@
       return jobs["data.json"].then(function (b) {
         var data = JSON.parse(new TextDecoder().decode(b)); if (data.app !== "ma-kara-sham") throw new Error("other");
         S.gender = data.gender === "f" ? "f" : "m"; S.ctx = data.ctx === "home" ? "home" : "school";
-        ["feel", "feelEnd", "sign", "mom", "adv", "other"].forEach(function (k) { S[k] = data[k] || {}; });
+        ["feel", "feelEnd", "sign", "mom", "adv", "other", "recNotes"].forEach(function (k) { S[k] = data[k] || {}; });
         (data.texts || []).forEach(function (t, i) { if (texts[i]) texts[i].value = t; });
         savedDate = data.date || null;
         var waits = [];
