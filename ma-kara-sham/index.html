@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>מה קרה שם?</title>
+<title>עוצרים וחושבים</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100%; overflow: hidden; }
@@ -163,7 +163,7 @@
   <div class="dots" id="dots"></div>
 
   <section class="step" data-step="0">
-    <div class="intro-t">מה קרה שם?</div>
+    <div class="intro-t">עוצרים וחושבים</div>
     <div class="intro-s">נבין יחד מה הסתבך, ונכין תוכנית לפעם הבאה.</div>
     <div class="settings" id="settings">
       <div class="set-q">אני</div>
@@ -538,7 +538,7 @@
   function doPrint() {
     if (!sumData) buildSummary();
     var mic = '<span class="pmic">🎙️ יש הקלטה בקובץ השמור</span>';
-    var h = '<h1>מה קרה שם?</h1><div class="pdate">' + esc(sumData.date) + '</div><div class="pgrid">';
+    var h = '<h1>עוצרים וחושבים</h1><div class="pdate">' + esc(sumData.date) + '</div><div class="pgrid">';
     canvases.forEach(function (c, i) {
       var t = texts[i].value.trim();
       h += '<div class="pcard"><div class="pcap">' + esc(CAPS[i]) + "</div>" + (isBlank(c) ? "" : '<img src="' + c.toDataURL("image/png") + '">') +
@@ -611,13 +611,13 @@
         texts: texts.map(function (t) { return t.value; }), audio: audioNames };
       files.unshift({ name: "data.json", data: enc.encode(JSON.stringify(data, null, 1)) });
       var d = new Date(), stamp = d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2);
-      shareOrDownload(makeZip(files), "מה קרה שם " + stamp + ".zip");
+      shareOrDownload(makeZip(files), "עוצרים וחושבים " + stamp + ".zip");
     });
   }
   function shareOrDownload(blob, name) {
     var file = null;
     try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
-    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "מה קרה שם?" }).catch(function () {}); return; }
+    if (file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], title: "עוצרים וחושבים" }).catch(function () {}); return; }
     var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   }
 
@@ -664,7 +664,7 @@
     function paint(x, draw) {
       var y = P; x.direction = "rtl"; x.textBaseline = "top";
       if (draw) { x.fillStyle = "#fff"; x.fillRect(0, 0, W, c.height); x.strokeStyle = "#2b6cb0"; x.lineWidth = 6; x.strokeRect(3, 3, W - 6, c.height - 6); }
-      x.textAlign = "center"; x.font = "bold 36px " + F; if (draw) { x.fillStyle = "#1f4f82"; x.fillText("🧭 מה קרה שם?", W / 2, y); } y += 50;
+      x.textAlign = "center"; x.font = "bold 36px " + F; if (draw) { x.fillStyle = "#1f4f82"; x.fillText("עוצרים וחושבים", W / 2, y); } y += 50;
       x.font = "18px " + F; if (draw) { x.fillStyle = "#4a5a6a"; x.fillText("תאריך: " + sumData.date, W / 2, y); } y += 38;
       x.font = "16px " + F;
       var tl = canvases.map(function (cv, i) { return texts[i].value.trim() ? wrapText(x, texts[i].value.trim(), cw - 16) : []; });
@@ -702,7 +702,7 @@
   }
   function saveImage() {
     if (!sumData) buildSummary();
-    canvasBlob(renderImage()).then(function (blob) { shareOrDownload(blob, "מה קרה שם.png"); });
+    canvasBlob(renderImage()).then(function (blob) { shareOrDownload(blob, "עוצרים וחושבים.png"); });
   }
 
   // ---------- settings ----------
