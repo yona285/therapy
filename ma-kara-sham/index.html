@@ -77,6 +77,10 @@
   /* settings */
   .intro-ico { font-size: 56px; text-align: center; line-height: 1; }
   .intro-t { font-size: 30px; font-weight: bold; text-align: center; color: #1f4f82; }
+  .rights { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 6px; color: #2b3a4a; }
+  .rights h2 { font-size: 24px; color: #1f4f82; margin: 0; text-align: center; }
+  .rights .c { font-size: 19px; font-weight: bold; text-align: center; }
+  .rights p { font-size: 15px; line-height: 1.55; margin: 0; }
   .splash-t { font-size: 38px; font-weight: bold; text-align: center; color: #1f4f82; margin-top: 4vh; flex: none; }
   .splash-img { flex: 1; min-height: 0; width: 100%; max-height: 360px; object-fit: contain; align-self: center; }
   .splash-s { font-size: 21px; text-align: center; color: #4a5a6a; flex: none; margin-bottom: 2vh; }
@@ -182,6 +186,15 @@
       <button class="info-btn" id="openBtn" type="button">📂 פתיחת דף שמור</button>
     </div>
     <input type="file" id="openFile" accept=".zip,application/zip" hidden>
+  </section>
+  <section class="step" id="rights">
+    <div class="rights">
+      <h2>זכויות יוצרים</h2>
+      <div class="c"><bdi dir="ltr">© 2026</bdi> יונה שפירא<br>כל הזכויות שמורות</div>
+      <p>הכלי „עוצרים וחושבים", לרבות רעיונו, מבנהו, שלביו, ניסוחיו, עיצובו ואיוריו, הוא יצירה של יונה שפירא, מטפלת באמנויות (<bdi dir="ltr">M.A.</bdi>), קליניקת „סיפור הנפש", עפולה.</p>
+      <p>השימוש בכלי מותר למשפחות שקיבלו את הקישור מיונה שפירא, לשימוש אישי בלבד.</p>
+      <p>אין להעתיק, לשכפל, להפיץ, לפרסם, לתרגם או לשנות את הכלי, כולו או חלקו, ואין לעשות בו שימוש מסחרי, חינוכי או טיפולי, בלי רשות מראש ובכתב מיונה שפירא.</p>
+    </div>
   </section>
 
   <section class="step" data-step="0">
@@ -845,9 +858,9 @@
     });
   }
   function show(n) {
-    cur = n < 0 ? -1 : Math.min(TOTAL - 1, n);
+    cur = n === -2 ? -2 : n < 0 ? -1 : Math.min(TOTAL - 1, n);
     if (window.speechSynthesis) speechSynthesis.cancel();
-    var st = cur < 0 ? $("splash") : document.querySelector('[data-step="' + cur + '"]');
+    var st = cur === -2 ? $("rights") : cur < 0 ? $("splash") : document.querySelector('[data-step="' + cur + '"]');
     $("dots").classList.toggle("off", cur < 0);
     if (st.dataset.draw != null) buildDraw(st, +st.dataset.draw);
     else if (st.dataset.pick) buildPick(st, st.dataset.pick, cur, st.dataset.grp);
@@ -857,12 +870,12 @@
     var dots = $("dots"); dots.innerHTML = "";
     for (var i = 0; i < TOTAL; i++) dots.appendChild(el("div", "dot" + (i < cur ? " done" : "") + (i === cur ? " now" : "")));
     fitTiles();
-    $("back").classList.toggle("hide", cur < 0);
-    $("next").textContent = cur < 0 ? "מתחילים" : cur === TOTAL - 2 ? "סיימתי ✓" : cur === TOTAL - 1 ? "💾 שמירת הכול" : "הבא";
+    $("back").classList.toggle("hide", cur === -1);
+    $("next").textContent = cur === -1 ? "מתחילים" : cur === -2 ? "הבא" : cur === TOTAL - 2 ? "סיימתי ✓" : cur === TOTAL - 1 ? "💾 שמירת הכול" : "הבא";
   }
   window.addEventListener("resize", function () { fitTiles(); var st = document.querySelector(".step.active"); if (st && st.dataset.draw != null) fitCanvas(canvases[+st.dataset.draw]); });
-  $("next").onclick = function () { if (cur === TOTAL - 1) saveZip(); else if (cur < 0) show(PRESET ? 1 : 0); else show(cur + 1); };
-  $("back").onclick = function () { show(cur === 0 || (PRESET && cur === 1) ? -1 : cur - 1); };
+  $("next").onclick = function () { if (cur === TOTAL - 1) saveZip(); else if (cur === -1) show(-2); else if (cur === -2) show(PRESET ? 1 : 0); else show(cur + 1); };
+  $("back").onclick = function () { show(cur === -2 ? -1 : cur === 0 || (PRESET && cur === 1) ? -2 : cur - 1); };
   var leaving = false;
   window.addEventListener("beforeunload", function (e) { if (!leaving && cur > 0 && Object.keys(audios).some(function (k) { return audios[k]; })) { e.preventDefault(); e.returnValue = ""; } });
   for (var k = 0; k < 5; k++) buildDraw(document.querySelector('[data-step="' + (k + 1) + '"]'), k);
