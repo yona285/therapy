@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>עוצרת וחושבת</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* פריסה: עמודה אחת צרה, שלב אחד בכל מסך, סרגל התקדמות למעלה */
+  --bg:#eef2f4; --surface:#ffffff; --ink:#1d2b36; --muted:#5d6c78;
+  --accent:#1f7a78; --accent-soft:#d9eceb; --line:#cfd8de; --warm:#b8621b;
+  --display:"Rubik","Assistant",Arial,sans-serif; --body:"Assistant",Arial,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;
+  --bg:#141c22; --surface:#1d2830; --ink:#e8eef2; --muted:#9db0bc;
+  --accent:#5cc2bd; --accent-soft:#234443; --line:#34444f; --warm:#e9a467;}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.6}
+main{max-width:640px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
+h1{font-size:2rem} h2{font-size:1.45rem}
+p{margin:0}
+.muted{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
+.tracks{display:grid;gap:12px}
+.track{font:inherit;color:inherit;text-align:right;cursor:pointer;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px}
+.track strong{font-family:var(--display);font-size:1.2rem;color:var(--accent)}
+.track:hover,.track:focus-visible{border-color:var(--accent)}
+button,.filebtn{font:inherit;cursor:pointer;border-radius:10px;padding:10px 18px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:700}
+:focus-visible{outline:3px solid var(--warm);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row.between{justify-content:space-between}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
+.progress span{display:block;height:100%;background:var(--accent);transition:width .25s}
+.field{display:flex;flex-direction:column;gap:8px}
+.field label,.field .lbl{font-weight:700}
+.hint{font-size:.95rem;color:var(--muted)}
+textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+textarea{min-height:92px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:7px 14px;border-radius:999px;background:var(--bg)}
+.chip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
+.scale button{padding:8px 0;font-variant-numeric:tabular-nums}
+.scale button[aria-pressed=true]{background:var(--warm);border-color:var(--warm);color:var(--surface);font-weight:700}
+.scale-ends{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
+.sum h3{font-family:var(--display);font-size:1.05rem;margin:0;color:var(--accent)}
+.sum dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.sum dt{font-weight:700} .sum dd{margin:0;white-space:pre-wrap}
+details.media{border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
+details.media summary{cursor:pointer;font-weight:700}
+details.media[open]{display:flex;flex-direction:column;gap:12px}
+canvas.pad{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair;display:block}
+.swatch{width:36px;height:36px;padding:0;border-radius:50%;border:2px solid var(--line)}
+.swatch[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}
+audio{width:100%}
+.sum img{max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
+footer{font-size:.9rem;color:var(--muted)}
+#msg{color:var(--warm);font-weight:600;min-height:1.6em}
+@media print{
+  body{background:#fff;color:#000;font-size:13pt}
+  .noprint{display:none!important}
+  .card{border:none;padding:0}
+}
+</style>
+</head>
+<body>
+<main>
+  <header class="row between noprint">
+    <span class="muted" id="crumb"></span>
+    <button type="button" id="home" hidden>חזרה להתחלה</button>
+  </header>
+  <div id="view"></div>
+  <p id="msg" class="noprint" role="status"></p>
+  <footer>מבוסס על הכלי "עוצרים וחושבים" מאת יונה שפירא, מטפלת באמנויות. לשימוש אישי בלבד.</footer>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</main>
+<script>
+"use strict";
+var FEEL_SCALE = {type:"scale", low:"חלש", high:"חזק מאוד"};
+var TRACKS = {
+  social: {
+    name: "משהו שקרה עם אנשים",
+    about: "מילה שפגעה, מבט, ויכוח, או רגע שבו הרגשתי לא בנוח.",
+    steps: [
+      {title:"מה קרה?", fields:[
+        {id:"s_where", type:"line", label:"איפה ומתי זה קרה?"},
+        {id:"s_who", type:"line", label:"מי היה שם?"},
+        {id:"s_what", type:"text", label:"מה קרה?", hint:"תארי כמו מצלמה: רק מה שנאמר ומה שנעשה, בלי פירושים."}
+      ]},
+      {title:"מה הרגשתי?", fields:[
+        {id:"s_feel", type:"chips", label:"אפשר לבחור יותר מרגש אחד", options:["נעלבתי","התביישתי","כעסתי","פחדתי","הייתי עצובה","התבלבלתי","הרגשתי לבד","נלחצתי"]},
+        {id:"s_feel_other", type:"line", label:"רגש אחר"},
+        Object.assign({id:"s_strength", label:"כמה חזק זה היה?"}, FEEL_SCALE)
+      ]},
+      {title:"הסימן הראשון", intro:"לפני שהרגש מתגבר, הגוף או הראש שולחים סימן. מי שמזהה אותו מוקדם יכולה לבחור מה לעשות.", fields:[
+        {id:"s_body", type:"chips", label:"מה הרגשתי בגוף?", options:["הלב דפק מהר","חום בפנים","לחץ בבטן","גוש בגרון","דמעות בעיניים","רעד","קושי לנשום","רצון להיעלם"]},
+        {id:"s_sign", type:"text", label:"מה היה הסימן הראשון שלי?"}
+      ]},
+      {title:"מה עבר לי בראש?", intro:"מחשבה איננה עובדה. לאותו רגע יכולים להיות כמה הסברים.", fields:[
+        {id:"s_thought", type:"text", label:"מה חשבתי באותו רגע?", hint:"למשל: \"צוחקים עליי\", \"לא רוצים אותי כאן\"."},
+        {id:"s_alt", type:"chips", label:"איזה הסבר אחר ייתכן?", options:["אולי היא לא התכוונה לפגוע","אולי כך היא מדברת עם כולן","אולי היה לה יום קשה","אולי זה לא היה קשור אליי","אולי היא התכוונה לפגוע, וזה מלמד עליה ולא עליי"]},
+        {id:"s_alt_own", type:"text", label:"הסבר אחר שעולה בדעתי"}
+      ]},
+      {title:"מה עשיתי?", fields:[
+        {id:"s_did", type:"text", label:"מה עשיתי באותו רגע?"},
+        {id:"s_helped", type:"text", label:"מה עזר לי, אפילו מעט?"},
+        {id:"s_nothelped", type:"text", label:"מה לא עזר?"}
+      ]},
+      {title:"בפעם הבאה", intro:"כשהסימן הראשון יופיע שוב, מה אעשה?", fields:[
+        {id:"s_next", type:"chips", label:"אפשר לבחור כמה דרכים", options:["אנשום לאט שלוש פעמים","אזכיר לעצמי שמחשבה איננה עובדה","אתרחק לכמה דקות ואחזור","אשאל: \"למה התכוונת?\"","אענה בקצרה ואמשיך הלאה","אפנה למישהי שאני סומכת עליה","אספר על כך בבית"]},
+        {id:"s_next_own", type:"text", label:"דרך משלי"},
+        {id:"s_sentence", type:"line", label:"המשפט שאומר לעצמי"},
+        Object.assign({id:"s_now", label:"כמה חזק הרגש עכשיו?"}, FEEL_SCALE)
+      ]}
+    ]
+  },
+  exam: {
+    name: "מבחן",
+    about: "לפני מבחן, בזמן מבחן או אחריו.",
+    steps: [
+      {title:"איזה מבחן?", fields:[
+        {id:"e_which", type:"line", label:"באיזה מקצוע ומתי?"},
+        {id:"e_when", type:"chips", label:"מתי היה לי קשה במיוחד?", options:["בימים שלפני המבחן","בערב שלפני המבחן","בבוקר המבחן","בזמן המבחן","אחרי המבחן"]},
+        {id:"e_what", type:"text", label:"מה קרה?"}
+      ]},
+      {title:"מה הרגשתי?", fields:[
+        {id:"e_feel", type:"chips", label:"אפשר לבחור יותר מרגש אחד", options:["נלחצתי","פחדתי","התייאשתי","כעסתי על עצמי","התביישתי","התבלבלתי"]},
+        {id:"e_feel_other", type:"line", label:"רגש אחר"},
+        Object.assign({id:"e_strength", label:"כמה חזק זה היה?"}, FEEL_SCALE)
+      ]},
+      {title:"הסימן הראשון", intro:"הלחץ אינו מופיע בבת אחת. יש לו סימן ראשון, ומי שמזהה אותו מוקדם יכולה לבחור מה לעשות.", fields:[
+        {id:"e_body", type:"chips", label:"מה הרגשתי בגוף ובראש?", options:["הלב דפק מהר","כאב בטן","כאב ראש","ידיים מזיעות או רועדות","קושי להתרכז","הראש התרוקן","קושי להירדם","רצון לוותר"]},
+        {id:"e_sign", type:"text", label:"מה היה הסימן הראשון שלי?"}
+      ]},
+      {title:"מה עבר לי בראש?", intro:"מחשבה איננה עובדה. אפשר להציב לצדה מחשבה מועילה יותר.", fields:[
+        {id:"e_thought", type:"text", label:"מה חשבתי באותו רגע?", hint:"למשל: \"אני אכשל\", \"שכחתי הכול\"."},
+        {id:"e_alt", type:"chips", label:"איזו מחשבה מועילה יותר?", options:["התכוננתי, ומה שלמדתי נמצא אצלי","מבחן אחד אינו קובע מי אני","מותר לי לא לדעת שאלה אחת ולהמשיך לבאה","הלחץ יורד אחרי הדקות הראשונות","כבר עברתי מבחנים קשים"]},
+        {id:"e_alt_own", type:"text", label:"מחשבה מועילה משלי"}
+      ]},
+      {title:"מה עשיתי?", fields:[
+        {id:"e_did", type:"text", label:"מה עשיתי כשהלחץ עלה?"},
+        {id:"e_helped", type:"text", label:"מה עזר לי, אפילו מעט?"},
+        {id:"e_nothelped", type:"text", label:"מה לא עזר?"}
+      ]},
+      {title:"בפעם הבאה", intro:"מה אעשה לקראת המבחן הבא, ומה אעשה כשהסימן הראשון יופיע?", fields:[
+        {id:"e_before", type:"chips", label:"לפני המבחן", options:["אתחיל ללמוד כמה ימים מראש","אחלק את החומר לחלקים קטנים","אבקש עזרה במה שלא הבנתי","אכין את התיק בערב","אלך לישון בזמן"]},
+        {id:"e_during", type:"chips", label:"בזמן המבחן", options:["אנשום לאט לפני שאתחיל","אקרא את כל השאלות ואתחיל בקלה ביותר","אדלג על שאלה שנתקעתי בה ואחזור אליה","אבקש מהמורה הבהרה","אעצור לרגע כשהראש מתרוקן, ואמשיך"]},
+        {id:"e_next_own", type:"text", label:"דרך משלי"},
+        {id:"e_sentence", type:"line", label:"המשפט שאומר לעצמי"},
+        Object.assign({id:"e_now", label:"כמה חזק הלחץ עכשיו?"}, FEEL_SCALE)
+      ]}
+    ]
+  }
+};
+
+var KEY = "otzeret-vechoshevet-draft";
+var state = {track:null, step:0, answers:{}, media:{}, date:null};
+var activeRec = null, recTimer = null;
+function stopRec(){ if (activeRec && activeRec.state !== "inactive") activeRec.stop(); }
+var view = document.getElementById("view"), msg = document.getElementById("msg");
+var homeBtn = document.getElementById("home"), crumb = document.getElementById("crumb"), fileIn = document.getElementById("file");
+
+function el(tag, attrs, kids){
+  var n = document.createElement(tag);
+  for (var k in (attrs||{})){
+    if (k === "text") n.textContent = attrs[k];
+    else if (k === "on") for (var e in attrs.on) n.addEventListener(e, attrs.on[e]);
+    else if (attrs[k] === true) n.setAttribute(k, "");
+    else if (attrs[k] !== false && attrs[k] != null) n.setAttribute(k, attrs[k]);
+  }
+  (kids||[]).forEach(function(c){ if (c) n.appendChild(c); });
+  return n;
+}
+function persist(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }
+  catch(e){ try{ localStorage.setItem(KEY, JSON.stringify(Object.assign({}, state, {media:{}}))); }catch(e2){} }
+}
+function today(){ var d = new Date(); return d.getDate()+"."+(d.getMonth()+1)+"."+d.getFullYear(); }
+function say(t){ msg.textContent = t || ""; }
+
+function renderStart(){
+  homeBtn.hidden = true; crumb.textContent = "";
+  var draft = null;
+  try{ draft = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){}
+  var hasDraft = draft && TRACKS[draft.track];
+  view.replaceChildren(el("div",{class:"card"},[
+    el("h1",{text:"עוצרת וחושבת"}),
+    el("p",{text:"מה קרה, ומה אעשה בפעם הבאה?"}),
+    el("p",{class:"muted",text:"הדף הזה שלך. ממלאים אותו אחרי שנרגעים, לא באמצע הרגע הקשה. אין כאן תשובות נכונות או שגויות, ואפשר לדלג על כל שאלה. כל דף עוסק במצב אחד, ואת מחליטה אם להראות אותו למישהו."}),
+    el("div",{class:"tracks"}, Object.keys(TRACKS).map(function(id){
+      return el("button",{type:"button",class:"track",on:{click:function(){ start(id); }}},[
+        el("strong",{text:TRACKS[id].name}), el("span",{class:"muted",text:TRACKS[id].about})
+      ]);
+    })),
+    el("div",{class:"row"},[
+      hasDraft ? el("button",{type:"button",text:"המשך הדף שהתחלתי",on:{click:function(){ state = draft; state.media = state.media || {}; render(); }}}) : null,
+      el("button",{type:"button",text:"פתיחת דף שמור",on:{click:function(){ fileIn.click(); }}})
+    ])
+  ]));
+}
+function start(id){ state = {track:id, step:0, answers:{}, media:{}, date:today()}; persist(); render(); }
+
+var W = 600, H = 340;
+var COLORS = [["שחור","#1d2b36"],["אדום","#c0392b"],["ירוק","#1f7a78"],["צהוב","#d4a017"],["מחק","#ffffff"]];
+function mediaNode(key){
+  var m = state.media[key] || (state.media[key] = {});
+  var cv = el("canvas",{width:String(W),height:String(H),class:"pad","aria-label":"משטח ציור"});
+  var cx = cv.getContext("2d");
+  function blank(){ cx.fillStyle = "#fff"; cx.fillRect(0,0,W,H); }
+  blank(); cx.lineCap = "round"; cx.lineJoin = "round"; cx.lineWidth = 4; cx.strokeStyle = COLORS[0][1];
+  if (m.draw){ var im = new Image(); im.onload = function(){ cx.drawImage(im,0,0); }; im.src = m.draw; }
+  var down = false;
+  function pos(e){ var r = cv.getBoundingClientRect(); return [(e.clientX-r.left)*W/r.width, (e.clientY-r.top)*H/r.height]; }
+  cv.addEventListener("pointerdown", function(e){ down = true; try{ cv.setPointerCapture(e.pointerId); }catch(x){} var p = pos(e); cx.beginPath(); cx.moveTo(p[0],p[1]); cx.lineTo(p[0]+0.1,p[1]); cx.stroke(); e.preventDefault(); });
+  cv.addEventListener("pointermove", function(e){ if (!down) return; var p = pos(e); cx.lineTo(p[0],p[1]); cx.stroke(); });
+  function up(){ if (!down) return; down = false; m.draw = cv.toDataURL("image/png"); persist(); }
+  cv.addEventListener("pointerup", up); cv.addEventListener("pointercancel", up);
+  var tools = el("div",{class:"row"}, COLORS.map(function(c, i){
+    var b = el("button",{type:"button",class:"swatch",title:c[0],"aria-label":c[0],"aria-pressed":String(i === 0)});
+    b.style.background = c[1];
+    b.addEventListener("click", function(){
+      cx.strokeStyle = c[1]; cx.lineWidth = c[0] === "מחק" ? 20 : 4;
+      Array.prototype.forEach.call(tools.querySelectorAll(".swatch"), function(s){ s.setAttribute("aria-pressed", String(s === b)); });
+    });
+    return b;
+  }));
+  tools.appendChild(el("button",{type:"button",text:"ניקוי הציור",on:{click:function(){ blank(); delete m.draw; persist(); }}}));
+
+  var player = el("div",{class:"field"});
+  var recBtn = el("button",{type:"button",text:"התחלת הקלטה"});
+  function showAudio(){
+    player.replaceChildren();
+    if (!m.audio) return;
+    player.appendChild(el("audio",{controls:true,src:m.audio}));
+    player.appendChild(el("div",{class:"row"},[el("button",{type:"button",text:"מחיקת ההקלטה",on:{click:function(){ delete m.audio; persist(); showAudio(); }}})]));
+  }
+  recBtn.addEventListener("click", function(){
+    if (activeRec){ stopRec(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder){ say("ההקלטה אינה זמינה בדפדפן זה."); return; }
+    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+      var chunks = [], rec = new MediaRecorder(stream);
+      rec.ondataavailable = function(e){ if (e.data.size) chunks.push(e.data); };
+      rec.onstop = function(){
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        clearTimeout(recTimer); activeRec = null; recBtn.textContent = "התחלת הקלטה"; say("");
+        var fr = new FileReader();
+        fr.onload = function(){ m.audio = fr.result; persist(); showAudio(); };
+        fr.readAsDataURL(new Blob(chunks, {type: rec.mimeType || "audio/webm"}));
+      };
+      activeRec = rec; rec.start(); recBtn.textContent = "עצירת ההקלטה";
+      say("מקליטה. ההקלטה תיעצר אחרי שלוש דקות.");
+      recTimer = setTimeout(stopRec, 180000);
+    }).catch(function(){ say("ההקלטה לא התחילה. יש לאשר לדפדפן להשתמש במיקרופון."); });
+  });
+  showAudio();
+  var d = el("details",{class:"media",open:!!(m.draw || m.audio)},[
+    el("summary",{text:"ציור או הקלטה (לא חובה)"}),
+    el("span",{class:"hint",text:"אפשר לצייר את מה שקרה או את מה שהרגשתי."}), cv, tools,
+    el("span",{class:"hint",text:"אפשר גם להקליט במקום לכתוב."}), el("div",{class:"row"},[recBtn]), player
+  ]);
+  return d;
+}
+
+function fieldNode(f){
+  var a = state.answers, box = el("div",{class:"field"});
+  if (f.type === "line" || f.type === "text"){
+    box.appendChild(el("label",{for:f.id,text:f.label}));
+    if (f.hint) box.appendChild(el("span",{class:"hint",text:f.hint}));
+    var inp = f.type === "line" ? el("input",{type:"text",id:f.id}) : el("textarea",{id:f.id});
+    inp.value = a[f.id] || "";
+    inp.addEventListener("input", function(){ a[f.id] = inp.value; persist(); });
+    box.appendChild(inp);
+  } else if (f.type === "chips"){
+    box.appendChild(el("span",{class:"lbl",text:f.label}));
+    var chosen = a[f.id] || [];
+    box.appendChild(el("div",{class:"chips"}, f.options.map(function(o){
+      var b = el("button",{type:"button",class:"chip","aria-pressed":String(chosen.indexOf(o) >= 0),text:o});
+      b.addEventListener("click", function(){
+        var cur = a[f.id] || [], i = cur.indexOf(o);
+        if (i >= 0) cur.splice(i,1); else cur.push(o);
+        a[f.id] = cur; b.setAttribute("aria-pressed", String(i < 0)); persist();
+      });
+      return b;
+    })));
+  } else if (f.type === "scale"){
+    box.appendChild(el("span",{class:"lbl",text:f.label}));
+    var wrap = el("div",{class:"scale"});
+    for (var n = 1; n <= 10; n++) (function(n){
+      var b = el("button",{type:"button","aria-pressed":String(a[f.id] === n),text:String(n)});
+      b.addEventListener("click", function(){
+        a[f.id] = a[f.id] === n ? null : n; persist();
+        Array.prototype.forEach.call(wrap.children, function(c, i){ c.setAttribute("aria-pressed", String(a[f.id] === i+1)); });
+      });
+      wrap.appendChild(b);
+    })(n);
+    box.appendChild(wrap);
+    box.appendChild(el("div",{class:"scale-ends"},[el("span",{text:"1 – "+f.low}), el("span",{text:"10 – "+f.high})]));
+  }
+  return box;
+}
+
+function render(){
+  stopRec();
+  say("");
+  var t = TRACKS[state.track];
+  if (!t) return renderStart();
+  homeBtn.hidden = false;
+  var total = t.steps.length;
+  if (state.step >= total) return renderSummary(t);
+  var s = t.steps[state.step];
+  crumb.textContent = t.name + " · שלב " + (state.step+1) + " מתוך " + total;
+  var bar = el("div",{class:"progress"},[el("span")]);
+  bar.firstChild.style.width = Math.round((state.step+1)/total*100) + "%";
+  view.replaceChildren(el("div",{class:"card"},[
+    bar, el("h2",{text:s.title}),
+    s.intro ? el("p",{class:"muted",text:s.intro}) : null
+  ].concat(s.fields.map(fieldNode)).concat([
+    mediaNode(state.track + "_" + state.step),
+    el("div",{class:"row between"},[
+      el("button",{type:"button",text:"הקודם",disabled:state.step === 0,on:{click:function(){ state.step--; persist(); render(); }}}),
+      el("button",{type:"button",class:"primary",text:state.step === total-1 ? "לסיכום" : "הבא",on:{click:function(){ state.step++; persist(); render(); }}})
+    ])
+  ])));
+  window.scrollTo(0,0);
+}
+
+function renderSummary(t){
+  crumb.textContent = t.name + " · סיכום";
+  var a = state.answers, parts = [];
+  t.steps.forEach(function(s, i){
+    var rows = [], m = (state.media || {})[state.track + "_" + i] || {};
+    if (m.draw){ rows.push(el("dt",{text:"הציור שלי"})); rows.push(el("dd",{},[el("img",{src:m.draw,alt:"ציור"})])); }
+    if (m.audio){ rows.push(el("dt",{class:"noprint",text:"ההקלטה שלי"})); rows.push(el("dd",{class:"noprint"},[el("audio",{controls:true,src:m.audio})])); }
+    s.fields.forEach(function(f){
+      var v = a[f.id];
+      if (Array.isArray(v)) v = v.join(", ");
+      if (f.type === "scale" && v) v = v + " מתוך 10";
+      if (v && String(v).trim()){ rows.push(el("dt",{text:f.label})); rows.push(el("dd",{text:String(v)})); }
+    });
+    if (rows.length) parts.push(el("section",{class:"sum field"},[el("h3",{text:s.title}), el("dl",{},rows)]));
+  });
+  if (!parts.length) parts.push(el("p",{class:"muted",text:"הדף עדיין ריק. אפשר לחזור ולמלא."}));
+  view.replaceChildren(el("div",{class:"card"},[
+    el("h2",{text:"הדף שלי: " + t.name}),
+    el("p",{class:"muted",text:"תאריך: " + (state.date || today())})
+  ].concat(parts).concat([
+    el("div",{class:"row noprint"},[
+      el("button",{type:"button",text:"חזרה לעריכה",on:{click:function(){ state.step = t.steps.length-1; render(); }}}),
+      el("button",{type:"button",class:"primary",text:"שמירה כקובץ",on:{click:saveFile}}),
+      el("button",{type:"button",text:"הדפסה",on:{click:function(){ try{ window.print(); }catch(e){ say("ההדפסה אינה זמינה בתצוגה זו."); } }}})
+    ])
+  ])));
+  window.scrollTo(0,0);
+}
+
+function saveFile(){
+  try{
+    var blob = new Blob([JSON.stringify(state, null, 1)], {type:"application/json"});
+    var link = el("a",{href:URL.createObjectURL(blob),download:"עוצרת וחושבת " + (state.date || today()) + ".json"});
+    document.body.appendChild(link); link.click(); link.remove();
+    say("הדף נשמר כקובץ. אפשר לפתוח אותו שוב בכפתור \"פתיחת דף שמור\".");
+  }catch(e){ say("השמירה אינה זמינה בתצוגה זו."); }
+}
+fileIn.addEventListener("change", function(){
+  var f = fileIn.files[0]; if (!f) return;
+  var r = new FileReader();
+  r.onload = function(){
+    try{
+      var d = JSON.parse(r.result);
+      if (!TRACKS[d.track] || typeof d.answers !== "object") throw 0;
+      state = {track:d.track, step:TRACKS[d.track].steps.length, answers:d.answers || {}, media:d.media || {}, date:d.date || null};
+      persist(); render();
+    }catch(e){ say("הקובץ אינו דף שמור של הכלי הזה. בחרי קובץ שנשמר מכאן."); }
+    fileIn.value = "";
+  };
+  r.readAsText(f);
+});
+homeBtn.addEventListener("click", function(){ stopRec(); renderStart(); });
+renderStart();
+</script>
+</body>
+</html>
