@@ -95,7 +95,7 @@ footer{font-size:.9rem;color:var(--muted);text-align:center}
   </header>
   <div id="view"></div>
   <p id="msg" class="noprint" role="status"></p>
-  <footer>מבוסס על הכלי "עוצרים וחושבים" מאת יונה שפירא, מטפלת באמנויות. לשימוש אישי בלבד.</footer>
+  <footer>"מבט שני" מאת יונה שפירא, מטפלת באמנויות. לשימוש אישי בלבד.</footer>
   <input type="file" id="file" accept=".json,application/json" hidden>
 </main>
 <script>
@@ -135,6 +135,40 @@ var TRACKS = {
         {id:"s_next_own", type:"text", label:"דרך משלי"},
         {id:"s_sentence", type:"line", label:"המשפט שאומר לעצמי"},
         Object.assign({id:"s_now", label:"כמה חזק הרגש עכשיו?"}, FEEL_SCALE)
+      ]}
+    ]
+  },
+  ahead: {
+    name: "לקראת",
+    about: "לפני צעד שמעורר בי חשש, ואחריו.",
+    steps: [
+      {title:"הצעד שלי", intro:"בוחרים צעד אחד, קטן וברור. אם הצעד נראה גדול מדי, אפשר לבחור צעד קטן ממנו.", fields:[
+        {id:"a_step", type:"text", label:"מה הצעד שאני עומדת לעשות?", hint:"למשל: לשאול שאלה בכיתה, להצטרף לשיחה בהפסקה."},
+        {id:"a_when", type:"line", label:"מתי ואיפה?"},
+        {id:"a_fear", type:"scale", label:"כמה חשש הצעד מעורר בי?", low:"מעט", high:"הרבה מאוד"}
+      ]},
+      {title:"מה אני צופה?", intro:"מחשבה איננה עובדה. כותבים את התחזית עכשיו, כדי לבדוק אותה אחר כך.", fields:[
+        {id:"a_predict", type:"text", label:"מה אני חוששת שיקרה?"},
+        {id:"a_sure", type:"scale", label:"עד כמה אני בטוחה שזה יקרה?", low:"כמעט לא", high:"בטוחה לגמרי"},
+        {id:"a_else", type:"text", label:"מה עוד עשוי לקרות?"}
+      ]},
+      {title:"איך אעזור לעצמי?", fields:[
+        {id:"a_help", type:"chips", label:"אפשר לבחור כמה דרכים", options:["אנשום לאט לפני שאתחיל","אזכיר לעצמי שמחשבה איננה עובדה","אתמקד במה שקורה סביבי, ולא במה שחושבים עליי","אשאר עוד כמה דקות גם כשלא נוח לי","אספר על הצעד למישהי שאני סומכת עליה"]},
+        {id:"a_help_own", type:"text", label:"דרך משלי"},
+        {id:"a_sentence", type:"line", label:"המשפט שאומר לעצמי"}
+      ]},
+      {title:"מה קרה בפועל?", intro:"את השלב הזה ואת הבאים אחריו ממלאים אחרי הצעד. אפשר לסגור את הדף ולחזור אליו בכפתור \"המשך הדף שהתחלתי\".", fields:[
+        {id:"a_happened", type:"text", label:"מה קרה?"},
+        {id:"a_came_true", type:"chips", label:"האם מה שחששתי ממנו קרה?", options:["כן","בחלקו","לא"]},
+        {id:"a_during", type:"scale", label:"כמה חזק היה החשש בזמן הצעד?", low:"חלש", high:"חזק מאוד"}
+      ]},
+      {title:"מה למדתי?", fields:[
+        {id:"a_diff", type:"text", label:"במה המציאות הייתה שונה ממה שצפיתי?"},
+        {id:"a_learned", type:"text", label:"מה למדתי על עצמי?"},
+        {id:"a_fear_now", type:"scale", label:"כמה חשש הצעד מעורר בי עכשיו?", low:"מעט", high:"הרבה מאוד"}
+      ]},
+      {title:"הצעד הבא", fields:[
+        {id:"a_next", type:"text", label:"מה יהיה הצעד הבא שלי?", hint:"צעד דומה, או צעד שקשה ממנו במעט."}
       ]}
     ]
   },
@@ -211,7 +245,7 @@ function renderStart(){
     el("h1",{},[el("span",{class:"pause","aria-hidden":"true"},[el("i"),el("i")]), el("span",{text:"מבט שני"})]),
     el("p",{class:"lead",text:"מה קרה, ומה אעשה בפעם הבאה?"}),
     el("p",{class:"muted note",text:"הדף הזה שלך. ממלאים אותו אחרי שנרגעים, לא באמצע הרגע הקשה. אין כאן תשובות נכונות או שגויות, ואפשר לדלג על כל שאלה. כל דף עוסק במצב אחד, ואת מחליטה אם להראות אותו למישהו."}),
-    el("div",{class:"tracks"}, Object.keys(TRACKS).map(function(id){
+    el("div",{class:"tracks"}, ["social","exam","ahead"].map(function(id){
       return el("button",{type:"button",class:"track",on:{click:function(){ start(id); }}},[
         icon(id), el("span",{class:"txt"},[el("strong",{text:TRACKS[id].name}), el("span",{class:"muted",text:TRACKS[id].about})])
       ]);
@@ -224,6 +258,7 @@ function renderStart(){
 }
 var ICONS = {
   social:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M25 13h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-4-3h-5"/></svg>',
+  ahead:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 26h7v-7h7v-7h7V6"/><path d="M21 9l4-4 4 4"/></svg>',
   exam:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h12l5 5v19H8z"/><path d="M20 4v5h5"/><path d="M12 15h9M12 20h9M12 25h5"/></svg>'
 };
 function icon(id){ var s = el("span",{class:"ico"}); s.innerHTML = ICONS[id]; return s; }
