@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>עוצרת וחושבת</title>
+<title>מבט שני</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* פריסה: עמודה אחת צרה, שלב אחד בכל מסך; סימן ההשהיה (שני פסים) הוא המוטיב החוזר */
+  /* פריסה: עמודה אחת צרה, שלב אחד בכל מסך; שני עיגולים חופפים (מבט ראשון ומבט שני) הם המוטיב */
   --bg:#eceef7; --surface:#ffffff; --ink:#1b2340; --muted:#5b6485;
   --accent:#4753c9; --accent-soft:#e3e6fb; --line:#d5d9ec; --warm:#e0663f;
   --shadow:0 1px 2px rgba(27,35,64,.06),0 12px 32px rgba(27,35,64,.08);
@@ -28,8 +28,9 @@ h1{font-size:2.6rem;display:flex;align-items:center;gap:14px} h2{font-size:1.7re
 p{margin:0}
 .muted{color:var(--muted)}
 .lead{font-size:1.25rem;font-weight:600}
-.pause{display:inline-flex;gap:7px;flex:none}
-.pause i{display:block;width:11px;height:40px;border-radius:6px;background:var(--warm)}
+.pause{display:inline-flex;flex:none}
+.pause i{display:block;width:34px;height:34px;border-radius:50%;border:5px solid var(--accent)}
+.pause i+i{border-color:var(--warm);margin-inline-start:-14px}
 .card{background:var(--surface);border-radius:22px;padding:28px 24px;display:flex;flex-direction:column;gap:18px;box-shadow:var(--shadow)}
 .note{border-inline-start:4px solid var(--warm);padding-inline-start:14px}
 .tracks{display:grid;gap:14px}
@@ -207,7 +208,7 @@ function renderStart(){
   try{ draft = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){}
   var hasDraft = draft && TRACKS[draft.track];
   view.replaceChildren(el("div",{class:"card"},[
-    el("h1",{},[el("span",{class:"pause","aria-hidden":"true"},[el("i"),el("i")]), el("span",{text:"עוצרת וחושבת"})]),
+    el("h1",{},[el("span",{class:"pause","aria-hidden":"true"},[el("i"),el("i")]), el("span",{text:"מבט שני"})]),
     el("p",{class:"lead",text:"מה קרה, ומה אעשה בפעם הבאה?"}),
     el("p",{class:"muted note",text:"הדף הזה שלך. ממלאים אותו אחרי שנרגעים, לא באמצע הרגע הקשה. אין כאן תשובות נכונות או שגויות, ואפשר לדלג על כל שאלה. כל דף עוסק במצב אחד, ואת מחליטה אם להראות אותו למישהו."}),
     el("div",{class:"tracks"}, Object.keys(TRACKS).map(function(id){
@@ -385,7 +386,7 @@ function renderSummary(t){
 function saveFile(){
   try{
     var blob = new Blob([JSON.stringify(state, null, 1)], {type:"application/json"});
-    var link = el("a",{href:URL.createObjectURL(blob),download:"עוצרת וחושבת " + (state.date || today()) + ".json"});
+    var link = el("a",{href:URL.createObjectURL(blob),download:"מבט שני " + (state.date || today()) + ".json"});
     document.body.appendChild(link); link.click(); link.remove();
     say("הדף נשמר כקובץ. אפשר לפתוח אותו שוב בכפתור \"פתיחת דף שמור\".");
   }catch(e){ say("השמירה אינה זמינה בתצוגה זו."); }
