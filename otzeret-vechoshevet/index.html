@@ -5,66 +5,84 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>עוצרת וחושבת</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Rubik:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Secular+One&display=swap" rel="stylesheet">
 <style>
 :root{
-  /* פריסה: עמודה אחת צרה, שלב אחד בכל מסך, סרגל התקדמות למעלה */
-  --bg:#eef2f4; --surface:#ffffff; --ink:#1d2b36; --muted:#5d6c78;
-  --accent:#1f7a78; --accent-soft:#d9eceb; --line:#cfd8de; --warm:#b8621b;
-  --display:"Rubik","Assistant",Arial,sans-serif; --body:"Assistant",Arial,sans-serif;
+  /* פריסה: עמודה אחת צרה, שלב אחד בכל מסך; סימן ההשהיה (שני פסים) הוא המוטיב החוזר */
+  --bg:#eceef7; --surface:#ffffff; --ink:#1b2340; --muted:#5b6485;
+  --accent:#4753c9; --accent-soft:#e3e6fb; --line:#d5d9ec; --warm:#e0663f;
+  --shadow:0 1px 2px rgba(27,35,64,.06),0 12px 32px rgba(27,35,64,.08);
+  --display:"Secular One","Assistant",Arial,sans-serif; --body:"Assistant",Arial,sans-serif;
 }
 @media (prefers-color-scheme:dark){:root{color-scheme:dark;
-  --bg:#141c22; --surface:#1d2830; --ink:#e8eef2; --muted:#9db0bc;
-  --accent:#5cc2bd; --accent-soft:#234443; --line:#34444f; --warm:#e9a467;}}
+  --bg:#12162a; --surface:#1c2140; --ink:#eceefb; --muted:#a3abd0;
+  --accent:#96a0ff; --accent-soft:#2b3263; --line:#333b6b; --warm:#ff9670;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.6}
-main{max-width:640px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:20px}
-h1,h2{font-family:var(--display);text-wrap:balance;margin:0;line-height:1.25}
-h1{font-size:2rem} h2{font-size:1.45rem}
+body{margin:0;color:var(--ink);font-family:var(--body);font-size:18px;line-height:1.65;
+  background:radial-gradient(900px 420px at 85% -80px,var(--accent-soft),transparent 70%),var(--bg);background-repeat:no-repeat;min-height:100vh}
+main{max-width:660px;margin:0 auto;padding:28px 16px 64px;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);font-weight:400;text-wrap:balance;margin:0;line-height:1.2}
+h1{font-size:2.6rem;display:flex;align-items:center;gap:14px} h2{font-size:1.7rem}
 p{margin:0}
 .muted{color:var(--muted)}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:14px}
-.tracks{display:grid;gap:12px}
-.track{font:inherit;color:inherit;text-align:right;cursor:pointer;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:4px}
-.track strong{font-family:var(--display);font-size:1.2rem;color:var(--accent)}
-.track:hover,.track:focus-visible{border-color:var(--accent)}
-button,.filebtn{font:inherit;cursor:pointer;border-radius:10px;padding:10px 18px;border:1px solid var(--line);background:var(--surface);color:var(--ink)}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:700}
+.lead{font-size:1.25rem;font-weight:600}
+.pause{display:inline-flex;gap:7px;flex:none}
+.pause i{display:block;width:11px;height:40px;border-radius:6px;background:var(--warm)}
+.card{background:var(--surface);border-radius:22px;padding:28px 24px;display:flex;flex-direction:column;gap:18px;box-shadow:var(--shadow)}
+.note{border-inline-start:4px solid var(--warm);padding-inline-start:14px}
+.tracks{display:grid;gap:14px}
+.track{font:inherit;color:inherit;text-align:right;cursor:pointer;background:var(--bg);border:2px solid transparent;border-radius:18px;padding:18px;display:flex;align-items:center;gap:16px;transition:border-color .15s,transform .15s}
+.track .ico{flex:none;width:56px;height:56px;border-radius:16px;background:var(--accent);color:var(--surface);display:grid;place-items:center}
+.track .ico svg{width:30px;height:30px}
+.track .txt{display:flex;flex-direction:column;gap:2px}
+.track strong{font-family:var(--display);font-weight:400;font-size:1.3rem}
+.track:hover,.track:focus-visible{border-color:var(--accent);transform:translateY(-1px)}
+button,.filebtn{font:inherit;cursor:pointer;border-radius:999px;padding:10px 22px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);transition:background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:var(--accent)}
+button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:700;padding-inline:30px}
 :focus-visible{outline:3px solid var(--warm);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .row.between{justify-content:space-between}
-.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden}
-.progress span{display:block;height:100%;background:var(--accent);transition:width .25s}
+.steps{display:flex;gap:6px}
+.steps span{flex:1;height:6px;border-radius:3px;background:var(--line)}
+.steps span.on{background:var(--accent)}
+.steps span.now{background:var(--warm)}
+.eyebrow{font-size:.95rem;font-weight:700;color:var(--accent);letter-spacing:.02em}
 .field{display:flex;flex-direction:column;gap:8px}
 .field label,.field .lbl{font-weight:700}
 .hint{font-size:.95rem;color:var(--muted)}
-textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
-textarea{min-height:92px;resize:vertical}
+textarea,input[type=text]{font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid transparent;border-radius:14px;padding:12px 14px;width:100%;transition:border-color .15s,background .15s}
+textarea:focus,input[type=text]:focus{outline:none;border-color:var(--accent);background:var(--surface)}
+textarea{min-height:96px;resize:vertical}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{padding:7px 14px;border-radius:999px;background:var(--bg)}
-.chip[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
-.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:4px}
-.scale button{padding:8px 0;font-variant-numeric:tabular-nums}
+.chip{padding:8px 16px;background:var(--bg);border-color:transparent}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--surface);font-weight:600}
+.scale{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.scale button{padding:9px 0;border-radius:12px;background:var(--bg);border-color:transparent;font-variant-numeric:tabular-nums}
 .scale button[aria-pressed=true]{background:var(--warm);border-color:var(--warm);color:var(--surface);font-weight:700}
 .scale-ends{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
-.sum h3{font-family:var(--display);font-size:1.05rem;margin:0;color:var(--accent)}
-.sum dl{margin:0;display:flex;flex-direction:column;gap:10px}
-.sum dt{font-weight:700} .sum dd{margin:0;white-space:pre-wrap}
-details.media{border:1px dashed var(--line);border-radius:10px;padding:10px 12px}
-details.media summary{cursor:pointer;font-weight:700}
+details.media{background:var(--bg);border-radius:16px;padding:12px 16px}
+details.media summary{cursor:pointer;font-weight:700;color:var(--accent)}
 details.media[open]{display:flex;flex-direction:column;gap:12px}
-canvas.pad{width:100%;height:auto;background:#fff;border:1px solid var(--line);border-radius:10px;touch-action:none;cursor:crosshair;display:block}
+canvas.pad{width:100%;height:auto;background:#fff;border:1.5px solid var(--line);border-radius:14px;touch-action:none;cursor:crosshair;display:block}
 .swatch{width:36px;height:36px;padding:0;border-radius:50%;border:2px solid var(--line)}
 .swatch[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}
 audio{width:100%}
-.sum img{max-width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
-footer{font-size:.9rem;color:var(--muted)}
+.sum{padding-top:16px;border-top:1.5px solid var(--line)}
+.sum h3{font-family:var(--display);font-weight:400;font-size:1.15rem;margin:0;color:var(--accent)}
+.sum dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.sum dt{font-weight:700;font-size:.95rem;color:var(--muted)} .sum dd{margin:0;white-space:pre-wrap}
+.sum img{max-width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
+footer{font-size:.9rem;color:var(--muted);text-align:center}
 #msg{color:var(--warm);font-weight:600;min-height:1.6em}
+@media (max-width:420px){h1{font-size:2.1rem}.card{padding:22px 16px}}
 @media print{
   body{background:#fff;color:#000;font-size:13pt}
   .noprint{display:none!important}
-  .card{border:none;padding:0}
+  .card{box-shadow:none;padding:0}
 }
 </style>
 </head>
@@ -189,12 +207,12 @@ function renderStart(){
   try{ draft = JSON.parse(localStorage.getItem(KEY) || "null"); }catch(e){}
   var hasDraft = draft && TRACKS[draft.track];
   view.replaceChildren(el("div",{class:"card"},[
-    el("h1",{text:"עוצרת וחושבת"}),
-    el("p",{text:"מה קרה, ומה אעשה בפעם הבאה?"}),
-    el("p",{class:"muted",text:"הדף הזה שלך. ממלאים אותו אחרי שנרגעים, לא באמצע הרגע הקשה. אין כאן תשובות נכונות או שגויות, ואפשר לדלג על כל שאלה. כל דף עוסק במצב אחד, ואת מחליטה אם להראות אותו למישהו."}),
+    el("h1",{},[el("span",{class:"pause","aria-hidden":"true"},[el("i"),el("i")]), el("span",{text:"עוצרת וחושבת"})]),
+    el("p",{class:"lead",text:"מה קרה, ומה אעשה בפעם הבאה?"}),
+    el("p",{class:"muted note",text:"הדף הזה שלך. ממלאים אותו אחרי שנרגעים, לא באמצע הרגע הקשה. אין כאן תשובות נכונות או שגויות, ואפשר לדלג על כל שאלה. כל דף עוסק במצב אחד, ואת מחליטה אם להראות אותו למישהו."}),
     el("div",{class:"tracks"}, Object.keys(TRACKS).map(function(id){
       return el("button",{type:"button",class:"track",on:{click:function(){ start(id); }}},[
-        el("strong",{text:TRACKS[id].name}), el("span",{class:"muted",text:TRACKS[id].about})
+        icon(id), el("span",{class:"txt"},[el("strong",{text:TRACKS[id].name}), el("span",{class:"muted",text:TRACKS[id].about})])
       ]);
     })),
     el("div",{class:"row"},[
@@ -203,6 +221,11 @@ function renderStart(){
     ])
   ]));
 }
+var ICONS = {
+  social:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 7h14a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-7l-5 4v-4H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/><path d="M25 13h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-1v3l-4-3h-5"/></svg>',
+  exam:'<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h12l5 5v19H8z"/><path d="M20 4v5h5"/><path d="M12 15h9M12 20h9M12 25h5"/></svg>'
+};
+function icon(id){ var s = el("span",{class:"ico"}); s.innerHTML = ICONS[id]; return s; }
 function start(id){ state = {track:id, step:0, answers:{}, media:{}, date:today()}; persist(); render(); }
 
 var W = 600, H = 340;
@@ -313,11 +336,12 @@ function render(){
   var total = t.steps.length;
   if (state.step >= total) return renderSummary(t);
   var s = t.steps[state.step];
-  crumb.textContent = t.name + " · שלב " + (state.step+1) + " מתוך " + total;
-  var bar = el("div",{class:"progress"},[el("span")]);
-  bar.firstChild.style.width = Math.round((state.step+1)/total*100) + "%";
+  crumb.textContent = t.name;
+  var bar = el("div",{class:"steps","aria-hidden":"true"}, t.steps.map(function(_, i){
+    return el("span",{class: i < state.step ? "on" : (i === state.step ? "now" : "")});
+  }));
   view.replaceChildren(el("div",{class:"card"},[
-    bar, el("h2",{text:s.title}),
+    bar, el("span",{class:"eyebrow",text:"שלב " + (state.step+1) + " מתוך " + total}), el("h2",{text:s.title}),
     s.intro ? el("p",{class:"muted",text:s.intro}) : null
   ].concat(s.fields.map(fieldNode)).concat([
     mediaNode(state.track + "_" + state.step),
