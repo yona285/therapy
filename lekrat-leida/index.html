@@ -68,6 +68,10 @@ textarea{min-height:90px;resize:vertical}
 .scale{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .scale button{padding:10px 0;border-radius:14px;background:var(--bg);border-color:transparent;font-size:1.15rem;font-variant-numeric:tabular-nums}
 .scale button[aria-pressed=true]{background:var(--warm);border-color:var(--warm);color:var(--surface);font-weight:700}
+.thermo-scale{gap:6px}
+.thermo-scale button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 2px;font-size:.95rem;line-height:1.15;background:var(--surface);border:2px solid var(--line);color:var(--ink)}
+.thermo-scale button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--ink)}
+.thermo-scale .thermo{width:22px;height:40px}
 .scale-ends{display:flex;justify-content:space-between;font-size:.9rem;color:var(--muted)}
 .media{display:flex;flex-direction:column;gap:8px}
 .media button{border:none;padding:0;background:none;border-radius:12px;display:flex;align-items:center;justify-content:center;flex:none}
@@ -200,7 +204,18 @@ var IMG = {
 };
 function img(name, cls){ var i = document.createElement("img"); i.src = IMG[name]; i.alt = ""; if (cls) i.className = cls; return i; }
 
-var STRENGTH = {type:"scale", n:5, low:"קצת", high:"הרבה מאוד"};
+var STRENGTH = {type:"scale", n:5, labels:["בכלל לא","קצת","בינוני","הרבה","הרבה מאוד"]};
+var THERMO_COLORS = ["#8cc49a","#c3da8c","#f3c96b","#f3a25e","#e2725f"];
+function thermo(i){
+  var h = [0,7,13,19,26][i], c = THERMO_COLORS[i];
+  var ns = "http://www.w3.org/2000/svg", svg = document.createElementNS(ns,"svg");
+  svg.setAttribute("viewBox","0 0 26 46"); svg.setAttribute("aria-hidden","true"); svg.setAttribute("class","thermo");
+  svg.innerHTML = '<rect x="9" y="2" width="8" height="34" rx="4" fill="#fff" stroke="#3a3f55" stroke-width="1.6"/>'
+    + (h ? '<rect x="10.6" y="'+(34-h)+'" width="4.8" height="'+(h+4)+'" rx="2" fill="'+c+'"/>' : '')
+    + '<circle cx="13" cy="38" r="6" fill="'+c+'" stroke="#3a3f55" stroke-width="1.6"/>'
+    + '<rect x="10.6" y="33" width="4.8" height="4" fill="'+c+'"/>';
+  return svg;
+}
 var FEEL_BEFORE = [["פחד","FACE_2"],["דאגה","ICON_WORRY"],["עצב","FACE_1"],["כעס","FACE_0"],["קנאה","FACE_6"],["בלבול","FACE_3"],["לחץ","FACE_5"],["הפתעה","FACE_SURPRISE"],["שמחה","FACE_JOY"],["התרגשות","FACE_EXCITED"],["אהבה","FACE_LOVE"],["גאווה","FACE_PROUD"],["סקרנות","FACE_CURIOUS"]];
 var FEEL_AFTER = [["הקלה","FACE_RELIEF"],["רוגע","FACE_CALM"],["ביטחון","ICON_SAFE"],["גאווה","FACE_PROUD"],["שמחה","FACE_JOY"],["התרגשות","FACE_EXCITED"],["אהבה","FACE_LOVE"],["עצב","FACE_1"],["קנאה","FACE_6"],["כעס","FACE_0"],["פחד","FACE_2"],["דאגה","ICON_WORRY"],["בלבול","FACE_3"],["עייפות","FACE_TIRED"]];
 
@@ -540,9 +555,10 @@ function fieldNode(f){
     })));
   } else if (f.type === "scale"){
     box.appendChild(el("span",{class:"lbl",text:f.label}));
-    var wrap = el("div",{class:"scale"});
+    var wrap = el("div",{class:f.labels ? "scale thermo-scale" : "scale"});
     for (var n = 1; n <= f.n; n++) (function(n){
-      var b = el("button",{type:"button","aria-pressed":String(a[f.id] === n),text:String(n)});
+      var b = el("button",{type:"button","aria-pressed":String(a[f.id] === n),text:f.labels ? "" : String(n)});
+      if (f.labels){ b.appendChild(thermo(n-1)); b.appendChild(el("span",{text:f.labels[n-1]})); }
       b.addEventListener("click", function(){
         a[f.id] = a[f.id] === n ? null : n; persist();
         Array.prototype.forEach.call(wrap.children, function(c, i){ c.setAttribute("aria-pressed", String(a[f.id] === i+1)); });
@@ -550,7 +566,7 @@ function fieldNode(f){
       wrap.appendChild(b);
     })(n);
     box.appendChild(wrap);
-    box.appendChild(el("div",{class:"scale-ends"},[el("span",{text:"1 – "+f.low}), el("span",{text:f.n+" – "+f.high})]));
+    if (!f.labels) box.appendChild(el("div",{class:"scale-ends"},[el("span",{text:"1 – "+f.low}), el("span",{text:f.n+" – "+f.high})]));
   }
   return box;
 }
@@ -595,7 +611,7 @@ function renderSummary(t){
         return;
       }
       if (Array.isArray(v)) v = v.join(", ");
-      if (f.type === "scale" && v) v = v + " מתוך " + f.n;
+      if (f.type === "scale" && v) v = f.labels ? f.labels[v-1] : v + " מתוך " + f.n;
       if (v && String(v).trim()){ if (f.label !== "אפשר לבחור כמה") rows.push(el("dt",{text:f.label})); rows.push(el("dd",{text:String(v)})); }
       var qa = (state.media || {})["q_" + f.id];
       if (qa && qa.audio){ rows.push(el("dt",{class:"noprint",text:f.label + " (הקלטה)"})); rows.push(el("dd",{class:"noprint"},[el("audio",{controls:true,src:qa.audio})])); }
